@@ -1,4 +1,4 @@
-const API_URL = "https://sujid24084-home.suji-d24084.workers.dev";
+const API_URL = "https://damp-wood-2d2c.suji-d24084.workers.dev";
 
 async function askAI() {
   const question = document.getElementById("question").value;
