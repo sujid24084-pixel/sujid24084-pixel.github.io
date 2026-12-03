@@ -12,15 +12,19 @@ async function askAI() {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({
-        message: question
-      })
+      body: JSON.stringify({ message: question })
     });
 
     const data = await res.json();
-    answer.textContent = data.reply;
+
+    if (!res.ok) {
+      answer.textContent = "오류: " + (data.error || res.status);
+      return;
+    }
+
+    answer.textContent = data.reply || "답변이 없습니다.";
 
   } catch (e) {
-    answer.textContent = "서버 연결 실패";
+    answer.textContent = "연결 오류: " + e.message;
   }
 }
