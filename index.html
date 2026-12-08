@@ -3,47 +3,94 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>오메만세 AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>omemanse AI</title>
   <style>
     body {
-      font-family: Arial;
+      font-family: Arial, sans-serif;
       max-width: 700px;
-      margin: 40px auto;
-      padding: 10px;
-    }
-    textarea {
-      width: 100%;
-      height: 120px;
-    }
-    button {
-      padding: 10px 20px;
-      font-size: 18px;
-    }
-    #answer {
-      margin-top: 20px;
-      white-space: pre-wrap;
-    }
-    #history {
-      margin-top: 30px;
+      margin: 30px auto;
       padding: 15px;
+      background: #f2f4ff;
+      color: #222;
+    }
+    .container {
+      background: white;
+      padding: 22px;
+      border-radius: 18px;
+      box-shadow: 0 4px 18px #0001;
+    }
+    h1 { color: #5754c7; }
+    textarea {
+      box-sizing: border-box;
+      width: 100%;
+      height: 110px;
+      padding: 12px;
       border: 1px solid #ccc;
       border-radius: 10px;
-      white-space: pre-wrap;
+      font-size: 16px;
     }
+    button, .upload {
+      display: inline-block;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin: 5px 3px;
+      background: #625ed5;
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    #answer, #history {
+      margin-top: 15px;
+      padding: 15px;
+      border-radius: 10px;
+      background: #f5f5ff;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #preview {
+      display: none;
+      max-width: 100%;
+      max-height: 250px;
+      margin-top: 12px;
+      border-radius: 10px;
+    }
+    .history-item {
+      border-bottom: 1px solid #ddd;
+      padding: 12px 0;
+    }
+    .history-item button { font-size: 13px; }
+    #photo { display: none; }
   </style>
 </head>
 <body>
-  <h1>😆 오메</h1>
+  <div class="container">
+    <h1>🤖 omemanse AI</h1>
+    <p>무엇이든 물어봐! 사진도 올릴 수 있어 📸</p>
 
-  <textarea id="question" placeholder="질문을 입력하세요"></textarea>
-  <br><br>
+    <textarea id="question" placeholder="질문을 입력하세요"></textarea>
 
-  <button onclick="askAI()">질문하기</button>
+    <br>
 
-  <div id="answer"></div>
+    <label class="upload" for="photo">📷 사진 선택</label>
+    <input id="photo" type="file" accept="image/*"
+      onchange="previewImage()">
 
-  <h2>📚 대화 기록</h2>
-  <div id="history">아직 기록이 없습니다.</div>
+    <br>
+    <img id="preview" alt="선택한 사진">
+
+    <br>
+    <button onclick="askAI()">질문하기</button>
+
+    <div id="answer">여기에 AI 답변이 표시돼!</div>
+
+    <hr>
+
+    <h2>📚 대화 기록</h2>
+    <button onclick="clearHistory()">🗑️ 기록 모두 삭제</button>
+    <div id="history"></div>
+  </div>
 
   <script src="script.js"></script>
 </body>
