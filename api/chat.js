@@ -1,5 +1,13 @@
 
 module.exports = async (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({
       error: "POST 요청만 가능합니다."
@@ -17,17 +25,9 @@ module.exports = async (req, res) => {
 
     const parts = [];
 
-    if (message) {
-      parts.push({ text: message });
-    }
+    if (message) parts.push({ text: message });
 
     if (image) {
-      if (!image.mimeType || !image.mimeType.startsWith("image/") || !image.data) {
-        return res.status(400).json({
-          error: "사진 형식이 올바르지 않습니다."
-        });
-      }
-
       parts.push({
         inline_data: {
           mime_type: image.mimeType,
