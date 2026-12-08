@@ -1,13 +1,39 @@
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "POST 요청만 가능합니다." });
+    return res.status(405).json({
+      error: "POST 요청만 가능합니다."
+    });
   }
 
   try {
-    const message = req.body?.message;
+    const { message, image } = req.body || {};
 
-    if (!message) {
-      return res.status(400).json({ error: "질문을 입력해 주세요." });
+    if (!message && !image) {
+      return res.status(400).json({
+        error: "질문이나 사진을 보내 주세요."
+      });
+    }
+
+    const parts = [];
+
+    if (message) {
+      parts.push({ text: message });
+    }
+
+    if (image) {
+      if (!image.mimeType || !image.mimeType.startsWith("image/") || !image.data) {
+        return res.status(400).json({
+          error: "사진 형식이 올바르지 않습니다."
+        });
+      }
+
+      parts.push({
+        inline_data: {
+          mime_type: image.mimeType,
+          data: image.data
+        }
+      });
     }
 
     const response = await fetch(
@@ -19,7 +45,7 @@ module.exports = async (req, res) => {
           "x-goog-api-key": process.env.GEMINI_API_KEY
         },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: message }] }]
+          contents: [{ parts }]
         })
       }
     );
@@ -39,6 +65,8 @@ module.exports = async (req, res) => {
     return res.status(200).json({ reply });
 
   } catch (error) {
-    return res.status(500).json({ error: "서버 오류: " + error.message });
+    return res.status(500).json({
+      error: "서버 오류: " + error.message
+    });
   }
 };
