@@ -1,8 +1,13 @@
-const API_URL = "https://damp-wood-2d2c.suji-d24084.workers.dev";
+const API_URL = "https://sujid24084-pixelgithubio.vercel.app/api/chat";
 
 async function askAI() {
-  const question = document.getElementById("question").value;
+  const question = document.getElementById("question").value.trim();
   const answer = document.getElementById("answer");
+
+  if (!question) {
+    answer.textContent = "질문을 입력해 주세요!";
+    return;
+  }
 
   answer.textContent = "생각하는 중...";
 
@@ -23,8 +28,7 @@ async function askAI() {
     }
 
     answer.textContent = data.reply || "답변이 없습니다.";
-
-  } catch (e) {
-    answer.textContent = "연결 오류: " + e.message;
+  } catch (error) {
+    answer.textContent = "연결 오류: " + error.message;
   }
 }
