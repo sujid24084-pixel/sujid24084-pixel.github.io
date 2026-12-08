@@ -88,6 +88,54 @@
     <div id="history"></div>
   </div>
 
+<!-- 😆오메 회원가입 및 로그인 -->
+<div id="auth-box" style="background:#e5fff6;padding:15px;border-radius:15px;margin:15px 0;">
+  <h2>😆오메 로그인</h2>
+  <input id="auth-email" type="email" placeholder="이메일" style="padding:10px;width:90%;margin:5px;">
+  <input id="auth-password" type="password" placeholder="비밀번호 (6자 이상)" style="padding:10px;width:90%;margin:5px;">
+  <button onclick="omeSignup()">회원가입</button>
+  <button onclick="omeLogin()">로그인</button>
+  <button onclick="omeLogout()">로그아웃</button>
+  <p id="auth-message">로그인해 주세요!</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const OME_SUPABASE_URL = "https://rsbzimcbxyvkrvhuqyen.supabase.co";
+const OME_SUPABASE_KEY = "sb_publishable_ByzfdeZzK7FAcpIJ2krFug_vbJklFsA";
+
+const omeDB = window.supabase.createClient(
+  OME_SUPABASE_URL,
+  OME_SUPABASE_KEY
+);
+
+async function omeSignup() {
+  const email = document.getElementById("auth-email").value;
+  const password = document.getElementById("auth-password").value;
+  const { error } = await omeDB.auth.signUp({ email, password });
+  document.getElementById("auth-message").textContent =
+    error ? error.message : "회원가입 성공! 😆";
+}
+
+async function omeLogin() {
+  const email = document.getElementById("auth-email").value;
+  const password = document.getElementById("auth-password").value;
+  const { error } = await omeDB.auth.signInWithPassword({ email, password });
+  document.getElementById("auth-message").textContent =
+    error ? error.message : "로그인 성공! 🩵";
+}
+
+async function omeLogout() {
+  const { error } = await omeDB.auth.signOut();
+  document.getElementById("auth-message").textContent =
+    error ? error.message : "로그아웃했어!";
+}
+
+omeDB.auth.onAuthStateChange((event, session) => {
+  document.getElementById("auth-message").textContent =
+    session ? "로그인 중: " + session.user.email : "로그인해 주세요!";
+});
+</script>
   <script src="script.js"></script>
 </body>
 </html>
