@@ -1,13 +1,15 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>AI 홈페이지</title>
+  <title>오메만세 AI</title>
   <style>
     body {
       font-family: Arial;
       max-width: 700px;
       margin: 40px auto;
+      padding: 10px;
     }
     textarea {
       width: 100%;
@@ -21,10 +23,17 @@
       margin-top: 20px;
       white-space: pre-wrap;
     }
+    #history {
+      margin-top: 30px;
+      padding: 15px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      white-space: pre-wrap;
+    }
   </style>
 </head>
 <body>
-  <h1>🤖 AI 챗봇</h1>
+  <h1>😆 오메</h1>
 
   <textarea id="question" placeholder="질문을 입력하세요"></textarea>
   <br><br>
@@ -32,6 +41,9 @@
   <button onclick="askAI()">질문하기</button>
 
   <div id="answer"></div>
+
+  <h2>📚 대화 기록</h2>
+  <div id="history">아직 기록이 없습니다.</div>
 
   <script src="script.js"></script>
 </body>
