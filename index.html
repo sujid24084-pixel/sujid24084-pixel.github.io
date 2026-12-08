@@ -4,29 +4,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>omemanse AI</title>
+  <title>오메만세 AI</title>
   <style>
     body {
       font-family: Arial, sans-serif;
       max-width: 700px;
       margin: 30px auto;
       padding: 15px;
-      background: #f2f4ff;
-      color: #222;
+      background: #7FFFD4;
+      color: #174d43;
     }
     .container {
       background: white;
       padding: 22px;
       border-radius: 18px;
-      box-shadow: 0 4px 18px #0001;
+      box-shadow: 0 4px 18px #0002;
     }
-    h1 { color: #5754c7; }
+    h1 { color: #20bfa5; }
     textarea {
       box-sizing: border-box;
       width: 100%;
       height: 110px;
       padding: 12px;
-      border: 1px solid #ccc;
+      border: 2px solid #7FFFD4;
       border-radius: 10px;
       font-size: 16px;
     }
@@ -36,7 +36,7 @@
       border-radius: 10px;
       padding: 12px 18px;
       margin: 5px 3px;
-      background: #625ed5;
+      background: #40c9a2;
       color: white;
       font-size: 15px;
       cursor: pointer;
@@ -45,7 +45,7 @@
       margin-top: 15px;
       padding: 15px;
       border-radius: 10px;
-      background: #f5f5ff;
+      background: #e5fff6;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
@@ -57,20 +57,18 @@
       border-radius: 10px;
     }
     .history-item {
-      border-bottom: 1px solid #ddd;
+      border-bottom: 1px solid #b5eadb;
       padding: 12px 0;
     }
-    .history-item button { font-size: 13px; }
     #photo { display: none; }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>😆오메</h1>
+    <h1>🤖 오메만세 AI</h1>
     <p>무엇이든 물어봐! 사진도 올릴 수 있어 📸</p>
 
     <textarea id="question" placeholder="질문을 입력하세요"></textarea>
-
     <br>
 
     <label class="upload" for="photo">📷 사진 선택</label>
@@ -79,14 +77,12 @@
 
     <br>
     <img id="preview" alt="선택한 사진">
-
     <br>
-    <button onclick="askAI()">질문하기</button>
 
+    <button onclick="askAI()">질문하기</button>
     <div id="answer">여기에 AI 답변이 표시돼!</div>
 
     <hr>
-
     <h2>📚 대화 기록</h2>
     <button onclick="clearHistory()">🗑️ 기록 모두 삭제</button>
     <div id="history"></div>
