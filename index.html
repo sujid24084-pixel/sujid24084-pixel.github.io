@@ -2,140 +2,421 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>오메만세 AI</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      max-width: 700px;
-      margin: 30px auto;
-      padding: 15px;
-      background: #7FFFD4;
-      color: #174d43;
-    }
-    .container {
-      background: white;
-      padding: 22px;
-      border-radius: 18px;
-      box-shadow: 0 4px 18px #0002;
-    }
-    h1 { color: #20bfa5; }
-    textarea {
-      box-sizing: border-box;
-      width: 100%;
-      height: 110px;
-      padding: 12px;
-      border: 2px solid #7FFFD4;
-      border-radius: 10px;
-      font-size: 16px;
-    }
-    button, .upload {
-      display: inline-block;
-      border: 0;
-      border-radius: 10px;
-      padding: 12px 18px;
-      margin: 5px 3px;
-      background: #40c9a2;
-      color: white;
-      font-size: 15px;
-      cursor: pointer;
-    }
-    #answer, #history {
-      margin-top: 15px;
-      padding: 15px;
-      border-radius: 10px;
-      background: #e5fff6;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-    #preview {
-      display: none;
-      max-width: 100%;
-      max-height: 250px;
-      margin-top: 12px;
-      border-radius: 10px;
-    }
-    .history-item {
-      border-bottom: 1px solid #b5eadb;
-      padding: 12px 0;
-    }
-    #photo { display: none; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>😆오메</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #7FFFD4;
+  color: #174d43;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: 100vh;
+  transition: grid-template-columns .2s;
+}
+
+.app-shell.sidebar-closed {
+  grid-template-columns: 1fr;
+}
+
+.sidebar {
+  background: #d9fff3;
+  padding: 18px;
+  border-right: 1px solid #a8ead8;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sidebar.closed {
+  display: none;
+}
+
+.brand {
+  font-size: 25px;
+  font-weight: bold;
+  color: #159c83;
+  padding: 10px 4px;
+}
+
+.menu-button,
+.new-chat,
+.nav-button,
+.action-button {
+  border: 0;
+  border-radius: 12px;
+  padding: 13px;
+  background: #40c9a2;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.nav-button {
+  background: #b9f2df;
+  color: #176b58;
+  text-align: left;
+  width: 100%;
+}
+
+.menu-button:hover,
+.new-chat:hover,
+.nav-button:hover,
+.action-button:hover {
+  opacity: .8;
+}
+
+.sidebar-title {
+  font-size: 13px;
+  color: #588d7e;
+  margin-top: 12px;
+}
+
+.auth-box {
+  margin-top: auto;
+  background: white;
+  padding: 13px;
+  border-radius: 14px;
+}
+
+.auth-box input {
+  width: 100%;
+  padding: 10px;
+  margin: 5px 0;
+  border: 1px solid #a8ead8;
+  border-radius: 8px;
+}
+
+.main {
+  min-width: 0;
+  padding: 18px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.topbar h1 {
+  color: #159c83;
+  margin: 0;
+  font-size: 25px;
+}
+
+.chat-container {
+  max-width: 850px;
+  margin: auto;
+  background: white;
+  padding: 22px;
+  border-radius: 20px;
+  box-shadow: 0 4px 18px #0002;
+}
+
+.subtitle {
+  color: #588d7e;
+}
+
+textarea {
+  width: 100%;
+  height: 120px;
+  padding: 13px;
+  border: 2px solid #7FFFD4;
+  border-radius: 12px;
+  font-size: 16px;
+  resize: vertical;
+}
+
+button, .upload {
+  display: inline-block;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin: 5px 3px;
+  background: #40c9a2;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+#photo {
+  display: none;
+}
+
+#preview {
+  display: none;
+  max-width: 100%;
+  max-height: 250px;
+  margin-top: 12px;
+  border-radius: 12px;
+}
+
+#answer, #history {
+  margin-top: 15px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #e5fff6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.history-item {
+  border-bottom: 1px solid #b5eadb;
+  padding: 12px 0;
+}
+
+.section-title {
+  color: #159c83;
+}
+
+@media(max-width: 650px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    border-right: none;
+    border-bottom: 1px solid #a8ead8;
+  }
+
+  .main {
+    padding: 10px;
+  }
+
+  .chat-container {
+    padding: 15px;
+  }
+}
+</style>
 </head>
+
 <body>
-  <div class="container">
-    <h1>😆오메</h1>
-    <p>무엇이든 물어봐! 사진도 올릴 수 있어 📸</p>
 
-    <textarea id="question" placeholder="질문을 입력하세요"></textarea>
-    <br>
+<div class="app-shell" id="app">
 
-    <label class="upload" for="photo">📷 사진 선택</label>
-    <input id="photo" type="file" accept="image/*"
-      onchange="previewImage()">
+  <!-- 왼쪽 메뉴 -->
+  <aside class="sidebar" id="sidebar">
 
-    <br>
-    <img id="preview" alt="선택한 사진">
-    <br>
+    <div class="brand">😆오메</div>
 
-    <button onclick="askAI()">질문하기</button>
-    <div id="answer">여기에 AI 답변이 표시돼!</div>
+    <button class="new-chat" onclick="newConversation()">
+      ＋ 새 대화
+    </button>
 
-    <hr>
-    <h2>📚 대화 기록</h2>
-    <button onclick="clearHistory()">🗑️ 기록 모두 삭제</button>
-    <div id="history"></div>
-  </div>
+    <div class="sidebar-title">메뉴</div>
 
-<!-- 😆오메 회원가입 및 로그인 -->
-<div id="auth-box" style="background:#e5fff6;padding:15px;border-radius:15px;margin:15px 0;">
-  <h2>😆오메 로그인</h2>
-  <input id="auth-email" type="email" placeholder="이메일" style="padding:10px;width:90%;margin:5px;">
-  <input id="auth-password" type="password" placeholder="비밀번호 (6자 이상)" style="padding:10px;width:90%;margin:5px;">
-  <button onclick="omeSignup()">회원가입</button>
-  <button onclick="omeLogin()">로그인</button>
-  <button onclick="omeLogout()">로그아웃</button>
-  <p id="auth-message">로그인해 주세요!</p>
+    <button class="nav-button" onclick="goHistory()">
+      📚 대화 기록
+    </button>
+
+    <button class="nav-button" onclick="showFeature('비밀 연구소')">
+      🧪 비밀 연구소
+    </button>
+
+    <button class="nav-button" onclick="showFeature('이스터에그 도감')">
+      🏆 이스터에그 도감
+    </button>
+
+    <button class="nav-button" onclick="showFeature('레벨과 칭호')">
+      ⭐ 레벨과 칭호
+    </button>
+
+    <button class="nav-button" onclick="showFeature('설정')">
+      ⚙️ 설정
+    </button>
+
+    <!-- 로그인 -->
+    <div class="auth-box">
+      <h3>😆 계정</h3>
+
+      <input id="auth-email"
+        type="email" placeholder="이메일">
+
+      <input id="auth-password"
+        type="password" placeholder="비밀번호">
+
+      <button onclick="omeSignup()">회원가입</button>
+      <button onclick="omeLogin()">로그인</button>
+      <button onclick="omeLogout()">로그아웃</button>
+
+      <p id="auth-message">로그인해 주세요!</p>
+    </div>
+
+  </aside>
+
+  <!-- 메인 화면 -->
+  <main class="main">
+
+    <div class="topbar">
+      <button class="menu-button"
+        onclick="toggleSidebar()"
+        id="menu-toggle"
+        aria-label="메뉴 열기 또는 닫기"
+        aria-expanded="true">
+        ☰
+      </button>
+
+      <h1>😆오메</h1>
+    </div>
+
+    <div class="chat-container">
+
+      <h2>안녕! 😆</h2>
+      <p class="subtitle">
+        무엇이든 물어봐! 사진도 분석할 수 있어 📸
+      </p>
+
+      <textarea id="question"
+        placeholder="😆오메에게 질문을 입력해 봐!"></textarea>
+
+      <br>
+
+      <label class="upload" for="photo">
+        📷 사진 선택
+      </label>
+
+      <input id="photo" type="file"
+        accept="image/*"
+        onchange="previewImage()">
+
+      <br>
+
+      <img id="preview" alt="선택한 사진">
+
+      <br>
+
+      <button onclick="askAI()">
+        💬 질문하기
+      </button>
+
+      <div id="answer">
+        흠....... 🤔
+      </div>
+
+      <hr>
+
+      <h2 class="section-title" id="history-title">
+        📚 대화 기록
+      </h2>
+
+      <button onclick="clearHistory()">
+        🗑️ 기록 모두 삭제
+      </button>
+
+      <div id="history"></div>
+
+    </div>
+  </main>
 </div>
 
+<!-- Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
-const OME_SUPABASE_URL = "https://rsbzimcbxyvkrvhuqyen.supabase.co";
-const OME_SUPABASE_KEY = "sb_publishable_ByzfdeZzK7FAcpIJ2krFug_vbJklFsA";
+const OME_SUPABASE_URL =
+  "https://rsbzimcbxyvkrvhuqyen.supabase.co";
+
+const OME_SUPABASE_KEY =
+  "sb_publishable_ByzfdeZzK7FAcpIJ2krFug_vbJklFsA";
 
 const omeDB = window.supabase.createClient(
   OME_SUPABASE_URL,
   OME_SUPABASE_KEY
 );
 
+// 왼쪽 메뉴 열기 / 닫기
+function toggleSidebar() {
+  const sidebar = document.getElementById("sidebar");
+  const app = document.getElementById("app");
+  const button = document.getElementById("menu-toggle");
+
+  sidebar.classList.toggle("closed");
+  app.classList.toggle("sidebar-closed");
+
+  const isOpen = !sidebar.classList.contains("closed");
+  button.setAttribute("aria-expanded", String(isOpen));
+}
+
+// 새 대화
+function newConversation() {
+  document.getElementById("question").value = "";
+  document.getElementById("answer").textContent =
+    "새 대화를 시작해 보자! 😆";
+
+  document.getElementById("photo").value = "";
+  document.getElementById("preview").style.display = "none";
+
+  window.scrollTo(0, 0);
+}
+
+// 대화 기록으로 이동
+function goHistory() {
+  document.getElementById("history-title")
+    .scrollIntoView({ behavior: "smooth" });
+}
+
+// 아직 개발 중인 기능
+function showFeature(name) {
+  alert(name + " 기능은 3.0 업데이트에서 준비 중이야! 🩵");
+}
+
+// 회원가입
 async function omeSignup() {
   const email = document.getElementById("auth-email").value;
   const password = document.getElementById("auth-password").value;
-  const { error } = await omeDB.auth.signUp({ email, password });
+
+  const { error } = await omeDB.auth.signUp({
+    email,
+    password
+  });
+
   document.getElementById("auth-message").textContent =
-    error ? error.message : "회원가입 성공! 😆";
+    error ? error.message : "회원가입 요청 완료! 😆";
 }
 
+// 로그인
 async function omeLogin() {
   const email = document.getElementById("auth-email").value;
   const password = document.getElementById("auth-password").value;
-  const { error } = await omeDB.auth.signInWithPassword({ email, password });
+
+  const { error } = await omeDB.auth.signInWithPassword({
+    email,
+    password
+  });
+
   document.getElementById("auth-message").textContent =
     error ? error.message : "로그인 성공! 🩵";
 }
 
+// 로그아웃
 async function omeLogout() {
   const { error } = await omeDB.auth.signOut();
+
   document.getElementById("auth-message").textContent =
     error ? error.message : "로그아웃했어!";
 }
 
+// 로그인 상태 표시
 omeDB.auth.onAuthStateChange((event, session) => {
   document.getElementById("auth-message").textContent =
-    session ? "로그인 중: " + session.user.email : "로그인해 주세요!";
+    session
+      ? "로그인 중: " + session.user.email
+      : "로그인해 주세요!";
 });
 </script>
-  <script src="script.js"></script>
+
+<script src="script.js"></script>
+
 </body>
 </html>
