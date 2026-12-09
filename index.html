@@ -455,6 +455,30 @@ async function secretAnimation(){
 </script>
 
 <script src="script.js"></script>
+<div id="secretButton"
+     style="position:fixed; display:none; font-size:10px; opacity:0.25; cursor:pointer; z-index:9999;"
+     onclick="revealSecretPassword()">
+  ·
+</div>
 
+<script>
+(function(){
+  const btn = document.getElementById("secretButton");
+
+  function moveButton(){
+    btn.style.left = Math.random() * 90 + "vw";
+    btn.style.top = Math.random() * 90 + "vh";
+  }
+
+  moveButton();
+  btn.style.display = "block";
+
+  function revealSecretPassword(){
+    alert("🔐 비밀번호: OME-" + Math.random().toString(36).slice(2,7).toUpperCase());
+  }
+
+  window.revealSecretPassword = revealSecretPassword;
+})();
+</script>
 </body>
 </html>
