@@ -228,7 +228,7 @@ const OME_SUPABASE_URL =
 const OME_SUPABASE_KEY =
 "sb_publishable_ByzfdeZzK7FAcpIJ2krFug_vbJklFsA";
 
-const omeDB = window.supabase.createClient(
+window.omeDB = window.supabase.createClient(
   OME_SUPABASE_URL,
   OME_SUPABASE_KEY
 );
