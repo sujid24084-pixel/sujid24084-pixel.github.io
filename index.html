@@ -309,6 +309,10 @@ function newConversation(){
 
 // 대화 기록으로 이동
 function goHistory(){
+  if(typeof showHistory === "function"){
+    showHistory();
+  }
+
   document.getElementById("history-title")
     .scrollIntoView({behavior:"smooth"});
 }
