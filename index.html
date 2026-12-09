@@ -15,347 +15,299 @@ body{
   background:#7FFFD4;
   color:#174d43;
 }
-.app{display:flex;min-height:100vh}
+.app{
+  display:grid;
+  grid-template-columns:250px 1fr;
+  min-height:100vh;
+}
+.app.closed{grid-template-columns:1fr}
 .sidebar{
-  width:240px;
-  padding:20px;
-  background:#d5fff1;
+  background:#d9fff3;
+  padding:18px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
 }
-.sidebar button{width:100%;margin:5px 0}
-.main{
-  flex:1;
-  padding:22px;
-  max-width:850px;
-  margin:auto;
-  width:100%;
-}
-.card{
-  background:white;
-  padding:20px;
-  border-radius:18px;
-  margin-bottom:15px;
-  box-shadow:0 4px 15px #0002;
-}
+.sidebar.hide{display:none}
+.brand{font-size:26px;font-weight:bold;color:#159c83}
 button,.upload{
   border:0;
   border-radius:10px;
-  padding:12px 16px;
+  padding:12px 15px;
+  margin:4px 2px;
   background:#40c9a2;
   color:white;
   font-size:15px;
   cursor:pointer;
 }
-textarea,input{
+.nav-button{
   width:100%;
+  text-align:left;
+  background:#b9f2df;
+  color:#176b58;
+}
+.auth-box{
+  background:white;
   padding:12px;
-  margin:6px 0;
-  border:2px solid #7FFFD4;
-  border-radius:10px;
-  font-size:16px;
-}
-textarea{height:110px}
-#photo{display:none}
-#preview{
-  display:none;
-  max-width:100%;
-  max-height:250px;
-}
-#answer,#history{
-  background:#e5fff6;
-  padding:15px;
-  border-radius:10px;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
+  border-radius:12px;
   margin-top:15px;
 }
-.hidden{display:none!important}
-.egg{
-  padding:12px;
-  margin:10px 0;
-  background:#e5fff6;
-  border-radius:10px;
+input{
+  width:100%;
+  padding:11px;
+  margin:5px 0;
+  border:1px solid #a8ead8;
+  border-radius:8px;
 }
-@media(max-width:650px){
-  .app{display:block}
-  .sidebar{width:100%}
-}
-</style>
-</head>
-
-<body>
-<div class="app">
-
-<aside class="sidebar">
-  <h2>😆오메</h2>
-
-  <button onclick="newConversation()">＋ 새 대화</button>
-  <button onclick="goHistory()">📚 대화 기록</button>
-
-  <div id="eggMenu" class="hidden">
-    <hr>
-    <h3>🎁 이스터에그</h3>
-    <button onclick="showEggBook()">📖 이스터에그 도감</button>
-    <button onclick="startTreasureHunt()">🗺️ 보물찾기</button>
-    <button onclick="secretAnimation()">✨ 숨겨진 애니메이션</button>
-  </div>
-</aside>
-
-<main class="main">
-
-<div class="card">
-  <h1>😆오메</h1>
-  <p>무엇이든 물어봐! 사진도 올릴 수 있어 📸</p>
-
-  <textarea id="question" placeholder="질문을 입력하세요"></textarea>
-
-  <label class="upload" for="photo">📷 사진 선택</label>
-  <input id="photo" type="file" accept="image/*"
-    onchange="previewImage()">
-
-  <br><br>
-  <img id="preview" alt="사진 미리보기">
-
-  <br><br>
-  <button onclick="askAI()">질문하기</button>
-
-  <div id="answer">여기에 AI 답변이 표시돼!</div>
-</div>
-
-<div class="card" id="historyArea">
-  <h2>📚 대화 기록</h2>
-  <button onclick="clearHistory()">🗑️ 기록 모두 삭제</button>
-  <div id="history"></div>
-</div>
-
-<div class="card">
-  <h2>🔐 계정</h2>
-  <p id="authStatus">로그인이 필요해요.</p>
-
-  <input id="email" type="email" placeholder="이메일">
-  <input id="password" type="password" placeholder="비밀번호">
-
-  <button onclick="omeSignup()">회원가입</button>
-  <button onclick="omeLogin()">로그인</button>
-  <button onclick="omeLogout()">로그아웃</button>
-</div>
-
-<div class="card hidden" id="eggArea">
-  <h2>🎁 이스터에그</h2>
-  <div id="eggContent">이스터에그를 찾아보자!</div>
-</div>
-
-</main>
-</div>
-
-<script>
-const OME_URL = "https://rsbzimcbxyvkrvhuqyen.supabase.co";
-const OME_KEY = "<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>😆오메</title>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<style>
-*{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:#7FFFD4;
-  color:#174d43;
-}
-.app{display:flex;min-height:100vh}
-.sidebar{
-  width:240px;
-  padding:20px;
-  background:#d5fff1;
-}
-.sidebar button{width:100%;margin:5px 0}
-.main{
-  flex:1;
-  padding:22px;
+.main{padding:18px;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px}
+h1{color:#159c83}
+.chat-container{
   max-width:850px;
   margin:auto;
-  width:100%;
-}
-.card{
   background:white;
   padding:20px;
   border-radius:18px;
-  margin-bottom:15px;
-  box-shadow:0 4px 15px #0002;
+  box-shadow:0 4px 18px #0002;
 }
-button,.upload{
-  border:0;
-  border-radius:10px;
-  padding:12px 16px;
-  background:#40c9a2;
-  color:white;
-  font-size:15px;
-  cursor:pointer;
-}
-textarea,input{
+textarea{
   width:100%;
-  padding:12px;
-  margin:6px 0;
+  height:120px;
+  padding:13px;
   border:2px solid #7FFFD4;
-  border-radius:10px;
+  border-radius:12px;
   font-size:16px;
 }
-textarea{height:110px}
 #photo{display:none}
 #preview{
   display:none;
   max-width:100%;
   max-height:250px;
+  margin-top:12px;
 }
 #answer,#history{
-  background:#e5fff6;
+  margin-top:15px;
   padding:15px;
-  border-radius:10px;
+  border-radius:12px;
+  background:#e5fff6;
   white-space:pre-wrap;
   overflow-wrap:anywhere;
-  margin-top:15px;
+}
+.history-item{
+  border-bottom:1px solid #b5eadb;
+  padding:12px 0;
 }
 .hidden{display:none!important}
-.egg{
-  padding:12px;
-  margin:10px 0;
+#eggArea{
+  margin-top:15px;
+  padding:15px;
   background:#e5fff6;
-  border-radius:10px;
+  border-radius:12px;
 }
 @media(max-width:650px){
-  .app{display:block}
-  .sidebar{width:100%}
+  .app{grid-template-columns:1fr}
+  .main{padding:10px}
+  .chat-container{padding:15px}
 }
 </style>
 </head>
 
 <body>
-<div class="app">
 
-<aside class="sidebar">
-  <h2>😆오메</h2>
+<div class="app" id="app">
+
+<aside class="sidebar" id="sidebar">
+
+  <div class="brand">😆오메</div>
 
   <button onclick="newConversation()">＋ 새 대화</button>
-  <button onclick="goHistory()">📚 대화 기록</button>
 
+  <button class="nav-button" onclick="goHistory()">
+    📚 대화 기록
+  </button>
+
+  <!-- 로그인한 사용자만 표시 -->
   <div id="eggMenu" class="hidden">
     <hr>
     <h3>🎁 이스터에그</h3>
-    <button onclick="showEggBook()">📖 이스터에그 도감</button>
-    <button onclick="startTreasureHunt()">🗺️ 보물찾기</button>
-    <button onclick="secretAnimation()">✨ 숨겨진 애니메이션</button>
+
+    <button class="nav-button" onclick="showEggBook()">
+      📖 이스터에그 도감
+    </button>
+
+    <button class="nav-button" onclick="startTreasureHunt()">
+      🗺️ 보물찾기
+    </button>
+
+    <button class="nav-button" onclick="secretAnimation()">
+      ✨ 숨겨진 애니메이션
+    </button>
   </div>
+
+  <div class="auth-box">
+    <h3>😆 계정</h3>
+
+    <input id="auth-email" type="email" placeholder="이메일">
+
+    <input id="auth-password" type="password" placeholder="비밀번호">
+
+    <button onclick="omeSignup()">회원가입</button>
+    <button onclick="omeLogin()">로그인</button>
+    <button onclick="omeLogout()">로그아웃</button>
+
+    <p id="auth-message">로그인해 주세요!</p>
+  </div>
+
 </aside>
 
 <main class="main">
 
-<div class="card">
-  <h1>😆오메</h1>
-  <p>무엇이든 물어봐! 사진도 올릴 수 있어 📸</p>
+  <div class="topbar">
+    <button onclick="toggleSidebar()">☰</button>
+    <h1>😆오메</h1>
+  </div>
 
-  <textarea id="question" placeholder="질문을 입력하세요"></textarea>
+  <div class="chat-container">
 
-  <label class="upload" for="photo">📷 사진 선택</label>
-  <input id="photo" type="file" accept="image/*"
-    onchange="previewImage()">
+    <h2>안녕! 😆</h2>
+    <p>무엇이든 물어봐! 사진도 분석할 수 있어 📸</p>
 
-  <br><br>
-  <img id="preview" alt="사진 미리보기">
+    <textarea id="question"
+      placeholder="😆오메에게 질문을 입력해 봐!"></textarea>
 
-  <br><br>
-  <button onclick="askAI()">질문하기</button>
+    <br><br>
 
-  <div id="answer">여기에 AI 답변이 표시돼!</div>
-</div>
+    <label class="upload" for="photo">
+      📷 사진 선택
+    </label>
 
-<div class="card" id="historyArea">
-  <h2>📚 대화 기록</h2>
-  <button onclick="clearHistory()">🗑️ 기록 모두 삭제</button>
-  <div id="history"></div>
-</div>
+    <input id="photo" type="file"
+      accept="image/*"
+      onchange="previewImage()">
 
-<div class="card">
-  <h2>🔐 계정</h2>
-  <p id="authStatus">로그인이 필요해요.</p>
+    <br>
 
-  <input id="email" type="email" placeholder="이메일">
-  <input id="password" type="password" placeholder="비밀번호">
+    <img id="preview" alt="사진 미리보기">
 
-  <button onclick="omeSignup()">회원가입</button>
-  <button onclick="omeLogin()">로그인</button>
-  <button onclick="omeLogout()">로그아웃</button>
-</div>
+    <br>
 
-<div class="card hidden" id="eggArea">
-  <h2>🎁 이스터에그</h2>
-  <div id="eggContent">이스터에그를 찾아보자!</div>
-</div>
+    <button onclick="askAI()">💬 질문하기</button>
 
+    <div id="answer">흠....... 🤔</div>
+
+    <hr>
+
+    <h2 id="history-title">📚 대화 기록</h2>
+
+    <button onclick="clearHistory()">🗑️ 기록 모두 삭제</button>
+
+    <div id="history"></div>
+
+    <div id="eggArea" class="hidden">
+      <h2>🎁 이스터에그</h2>
+      <div id="eggContent">
+        숨겨진 비밀을 찾아보자!
+      </div>
+    </div>
+
+  </div>
 </main>
 </div>
 
 <script>
-const OME_URL = "https://rsbzimcbxyvkrvhuqyen.supabase.co";
-const OME_KEY = "여기에_기존_Publishable_Key_입력";
+const OME_SUPABASE_URL =
+"https://rsbzimcbxyvkrvhuqyen.supabase.co";
 
-const omeDB = window.supabase.createClient(OME_URL, OME_KEY);
+const OME_SUPABASE_KEY =
+"sb_publishable_ByzfdeZzK7FAcpIJ2krFug_vbJklFsA";
 
+const omeDB = window.supabase.createClient(
+  OME_SUPABASE_URL,
+  OME_SUPABASE_KEY
+);
+
+// 메뉴 열기와 닫기
+function toggleSidebar(){
+  document.getElementById("sidebar").classList.toggle("hide");
+  document.getElementById("app").classList.toggle("closed");
+}
+
+// 새 대화
+function newConversation(){
+  document.getElementById("question").value="";
+  document.getElementById("answer").textContent="흠....... 🤔";
+  document.getElementById("photo").value="";
+  document.getElementById("preview").style.display="none";
+}
+
+// 대화 기록
+function goHistory(){
+  document.getElementById("history-title")
+    .scrollIntoView({behavior:"smooth"});
+}
+
+// 회원가입
 async function omeSignup(){
-  const email=document.getElementById("email").value;
-  const password=document.getElementById("password").value;
+  const email=document.getElementById("auth-email").value;
+  const password=document.getElementById("auth-password").value;
 
   const {error}=await omeDB.auth.signUp({email,password});
-  alert(error ? error.message : "회원가입 완료!");
+
+  document.getElementById("auth-message").textContent=
+    error ? error.message : "회원가입 요청 완료! 😆";
 }
 
+// 로그인
 async function omeLogin(){
-  const email=document.getElementById("email").value;
-  const password=document.getElementById("password").value;
+  const email=document.getElementById("auth-email").value;
+  const password=document.getElementById("auth-password").value;
 
-  const {error}=await omeDB.auth.signInWithPassword({email,password});
-  if(error) alert(error.message);
-  else alert("로그인 성공! 😆");
+  const {error}=await omeDB.auth.signInWithPassword({
+    email,password
+  });
+
+  document.getElementById("auth-message").textContent=
+    error ? error.message : "로그인 성공! 😆";
+
+  updateAuth();
 }
 
+// 로그아웃
 async function omeLogout(){
-  await omeDB.auth.signOut();
-  alert("로그아웃했어요!");
+  const {error}=await omeDB.auth.signOut();
+
+  document.getElementById("auth-message").textContent=
+    error ? error.message : "로그아웃했어!";
+
+  updateAuth();
 }
 
+// 로그인 상태 확인
 async function updateAuth(){
   const {data}=await omeDB.auth.getUser();
   const loggedIn=!!data.user;
 
-  document.getElementById("eggMenu").classList.toggle("hidden",!loggedIn);
-  document.getElementById("eggArea").classList.toggle("hidden",!loggedIn);
-  document.getElementById("authStatus").textContent=
-    loggedIn ? "로그인 완료! 😆" : "로그인이 필요해요.";
+  document.getElementById("eggMenu")
+    .classList.toggle("hidden",!loggedIn);
+
+  document.getElementById("eggArea")
+    .classList.toggle("hidden",!loggedIn);
 }
 
-omeDB.auth.onAuthStateChange(()=>updateAuth());
+omeDB.auth.onAuthStateChange(()=>{
+  updateAuth();
+});
+
 updateAuth();
 
-function newConversation(){
-  document.getElementById("question").value="";
-  document.getElementById("answer").textContent="새 대화를 시작해 보자! 😆";
-  document.getElementById("preview").style.display="none";
-  document.getElementById("photo").value="";
-}
-
-function goHistory(){
-  document.getElementById("historyArea").scrollIntoView({behavior:"smooth"});
-}
-
+// 이스터에그 기록
 function getEggs(){
   return JSON.parse(localStorage.getItem("ome_eggs")||"[]");
 }
 
 function discoverEgg(name){
   const eggs=getEggs();
+
   if(!eggs.includes(name)){
     eggs.push(name);
     localStorage.setItem("ome_eggs",JSON.stringify(eggs));
@@ -365,135 +317,65 @@ function discoverEgg(name){
   }
 }
 
-async function showEggBook(){
+// 로그인 확인
+async function checkLogin(){
   const {data}=await omeDB.auth.getUser();
-  if(!data.user)return alert("로그인해 주세요!");
 
-  const eggs=getEggs();
-  document.getElementById("eggContent").textContent=
-    eggs.length ? eggs.join(" / ") : "아직 발견한 이스터에그가 없어!";
-}
-
-async function startTreasureHunt(){
-  const {data}=await omeDB.auth.getUser();
-  if(!data.user)return alert("로그인해 주세요!");
-
-  const treasures=["🌟 별 보물","💎 반짝이는 보석","🍀 행운의 네잎클로버"];
-  const treasure=treasures[Math.floor(Math.random()*treasures.length)];
-
-  document.getElementById("eggContent").textContent=
-    "🎁 보물을 찾았어! "+treasure;
-
-  discoverEgg(treasure);
-}
-
-async function secretAnimation(){
-  const {data}=await omeDB.auth.getUser();
-  if(!data.user)return alert("로그인해 주세요!");
-
-  document.getElementById("eggContent").textContent="✨ 🎉 ✨ 🎊 ✨";
-  discoverEgg("숨겨진 애니메이션");
-}
-</script>
-
-<script src="script.js"></script>
-</body>
-</html>";
-
-const omeDB = window.supabase.createClient(OME_URL, OME_KEY);
-
-async function omeSignup(){
-  const email=document.getElementById("email").value;
-  const password=document.getElementById("password").value;
-
-  const {error}=await omeDB.auth.signUp({email,password});
-  alert(error ? error.message : "회원가입 완료!");
-}
-
-async function omeLogin(){
-  const email=document.getElementById("email").value;
-  const password=document.getElementById("password").value;
-
-  const {error}=await omeDB.auth.signInWithPassword({email,password});
-  if(error) alert(error.message);
-  else alert("로그인 성공! 😆");
-}
-
-async function omeLogout(){
-  await omeDB.auth.signOut();
-  alert("로그아웃했어요!");
-}
-
-async function updateAuth(){
-  const {data}=await omeDB.auth.getUser();
-  const loggedIn=!!data.user;
-
-  document.getElementById("eggMenu").classList.toggle("hidden",!loggedIn);
-  document.getElementById("eggArea").classList.toggle("hidden",!loggedIn);
-  document.getElementById("authStatus").textContent=
-    loggedIn ? "로그인 완료! 😆" : "로그인이 필요해요.";
-}
-
-omeDB.auth.onAuthStateChange(()=>updateAuth());
-updateAuth();
-
-function newConversation(){
-  document.getElementById("question").value="";
-  document.getElementById("answer").textContent="새 대화를 시작해 보자! 😆";
-  document.getElementById("preview").style.display="none";
-  document.getElementById("photo").value="";
-}
-
-function goHistory(){
-  document.getElementById("historyArea").scrollIntoView({behavior:"smooth"});
-}
-
-function getEggs(){
-  return JSON.parse(localStorage.getItem("ome_eggs")||"[]");
-}
-
-function discoverEgg(name){
-  const eggs=getEggs();
-  if(!eggs.includes(name)){
-    eggs.push(name);
-    localStorage.setItem("ome_eggs",JSON.stringify(eggs));
-    alert("🎉 새로운 이스터에그 발견! "+name);
-  }else{
-    alert("이미 발견한 이스터에그야!");
+  if(!data.user){
+    alert("이스터에그는 로그인한 사용자만 이용할 수 있어요!");
+    return false;
   }
+
+  return true;
 }
 
+// 이스터에그 도감
 async function showEggBook(){
-  const {data}=await omeDB.auth.getUser();
-  if(!data.user)return alert("로그인해 주세요!");
+  if(!await checkLogin())return;
 
   const eggs=getEggs();
+
+  document.getElementById("eggArea").classList.remove("hidden");
+
   document.getElementById("eggContent").textContent=
     eggs.length ? eggs.join(" / ") : "아직 발견한 이스터에그가 없어!";
 }
 
+// 보물찾기
 async function startTreasureHunt(){
-  const {data}=await omeDB.auth.getUser();
-  if(!data.user)return alert("로그인해 주세요!");
+  if(!await checkLogin())return;
 
-  const treasures=["🌟 별 보물","💎 반짝이는 보석","🍀 행운의 네잎클로버"];
-  const treasure=treasures[Math.floor(Math.random()*treasures.length)];
+  const treasures=[
+    "🌟 별 보물",
+    "💎 반짝이는 보석",
+    "🍀 행운의 네잎클로버"
+  ];
 
+  const treasure=treasures[
+    Math.floor(Math.random()*treasures.length)
+  ];
+
+  document.getElementById("eggArea").classList.remove("hidden");
   document.getElementById("eggContent").textContent=
     "🎁 보물을 찾았어! "+treasure;
 
   discoverEgg(treasure);
 }
 
+// 숨겨진 애니메이션
 async function secretAnimation(){
-  const {data}=await omeDB.auth.getUser();
-  if(!data.user)return alert("로그인해 주세요!");
+  if(!await checkLogin())return;
 
-  document.getElementById("eggContent").textContent="✨ 🎉 ✨ 🎊 ✨";
+  document.getElementById("eggArea").classList.remove("hidden");
+
+  document.getElementById("eggContent").textContent=
+    "✨ 🎉 ✨ 🎊 ✨ 🎉 ✨";
+
   discoverEgg("숨겨진 애니메이션");
 }
 </script>
 
 <script src="script.js"></script>
+
 </body>
 </html>
