@@ -189,7 +189,57 @@ async function askAI() {
         reader.readAsDataURL(photo);
       });
     }
+    // 🔐 비밀번호 입력 시 미니게임 실행
+    if (
+      window.OME_SECRET_PASSWORD &&
+      question.trim() === window.OME_SECRET_PASSWORD
+    ) {
+      const games = ["숫자 맞히기", "가위바위보", "간단한 수학 퀴즈"];
 
+      let previous = sessionStorage.getItem("omeLastGame");
+      let choices = games.filter(game => game !== previous);
+
+      const game = choices[Math.floor(Math.random() * choices.length)];
+      sessionStorage.setItem("omeLastGame", game);
+
+      let result = "";
+
+      if (game === "숫자 맞히기") {
+        const answerNumber = Math.floor(Math.random() * 10) + 1;
+        const guess = prompt("🎮 1부터 10까지 숫자를 맞혀 봐!");
+        result = Number(guess) === answerNumber
+          ? "정답이야!! 🎉"
+          : "아쉽다! 정답은 " + answerNumber + "이야!";
+      }
+
+      if (game === "가위바위보") {
+        const choices = ["가위", "바위", "보"];
+        const computer = choices[Math.floor(Math.random() * 3)];
+        const player = prompt("가위, 바위, 보 중 하나를 입력해!");
+
+        result = "오메는 " + computer + "!";
+        if (player === computer) result += " 비겼어!";
+        else if (
+          (player === "가위" && computer === "보") ||
+          (player === "바위" && computer === "가위") ||
+          (player === "보" && computer === "바위")
+        ) result += " 네가 이겼어! 🎉";
+        else result += " 오메가 이겼어!";
+      }
+
+      if (game === "간단한 수학 퀴즈") {
+        const a = Math.floor(Math.random() * 10) + 1;
+        const b = Math.floor(Math.random() * 10) + 1;
+        const guess = prompt(a + " + " + b + " = ?");
+        result = Number(guess) === a + b
+          ? "정답!! 🥳"
+          : "아쉬워! 정답은 " + (a + b) + "이야!";
+      }
+
+      answer.textContent = "🎮 " + game + "\n" + result;
+      document.getElementById("question").value = "";
+      return;
+    }
     const res = await fetch(API_URL, {
       method: "POST",
       headers: {
