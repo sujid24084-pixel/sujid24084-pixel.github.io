@@ -126,7 +126,6 @@ textarea{
     📚 대화 기록
   </button>
 
-  <!-- 로그인한 사용자만 표시 -->
   <div id="eggMenu" class="hidden">
     <hr>
     <h3>🎁 이스터에그</h3>
@@ -147,9 +146,19 @@ textarea{
   <div class="auth-box">
     <h3>😆 계정</h3>
 
-    <input id="auth-email" type="email" placeholder="이메일">
+    <input
+      id="auth-id"
+      type="text"
+      placeholder="원하는 아이디"
+      autocomplete="username"
+    >
 
-    <input id="auth-password" type="password" placeholder="비밀번호">
+    <input
+      id="auth-password"
+      type="password"
+      placeholder="비밀번호"
+      autocomplete="current-password"
+    >
 
     <button onclick="omeSignup()">회원가입</button>
     <button onclick="omeLogin()">로그인</button>
@@ -161,7 +170,6 @@ textarea{
 </aside>
 
 <main class="main">
-
   <div class="topbar">
     <button onclick="toggleSidebar()">☰</button>
     <h1>😆오메</h1>
@@ -190,7 +198,6 @@ textarea{
     <img id="preview" alt="사진 미리보기">
 
     <br>
-
     <button onclick="askAI()">💬 질문하기</button>
 
     <div id="answer">흠....... 🤔</div>
@@ -226,6 +233,36 @@ const omeDB = window.supabase.createClient(
   OME_SUPABASE_KEY
 );
 
+// 아이디를 내부용 가상 이메일로 변환
+async function usernameToEmail(username){
+  const normalized = username.trim().normalize("NFC");
+
+  const bytes = new TextEncoder().encode(normalized);
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+
+  const hex = Array.from(new Uint8Array(hash))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  return hex + "@users.example.com";
+}
+
+// 아이디 검사
+function getUsername(){
+  const username =
+    document.getElementById("auth-id").value.trim();
+
+  if(!username){
+    throw new Error("아이디를 입력해 줘!");
+  }
+
+  if(username.length > 32){
+    throw new Error("아이디는 32자 이하로 입력해 줘!");
+  }
+
+  return username;
+}
+
 // 메뉴 열기와 닫기
 function toggleSidebar(){
   document.getElementById("sidebar").classList.toggle("hide");
@@ -248,28 +285,71 @@ function goHistory(){
 
 // 회원가입
 async function omeSignup(){
-  const email=document.getElementById("auth-email").value;
-  const password=document.getElementById("auth-password").value;
+  const message = document.getElementById("auth-message");
 
-  const {error}=await omeDB.auth.signUp({email,password});
+  try{
+    const username = getUsername();
+    const password =
+      document.getElementById("auth-password").value;
 
-  document.getElementById("auth-message").textContent=
-    error ? error.message : "회원가입 요청 완료! 😆";
+    if(password.length < 6){
+      throw new Error("비밀번호는 6자 이상 입력해 줘!");
+    }
+
+    message.textContent = "회원가입 중...";
+
+    const email = await usernameToEmail(username);
+
+    const {error} = await omeDB.auth.signUp({
+      email,
+      password,
+      options:{
+        data:{
+          username: username
+        }
+      }
+    });
+
+    if(error) throw error;
+
+    message.textContent =
+      "회원가입 성공! 이제 로그인해 줘! 😆";
+
+  }catch(error){
+    message.textContent = "회원가입 오류: " + error.message;
+  }
 }
 
 // 로그인
 async function omeLogin(){
-  const email=document.getElementById("auth-email").value;
-  const password=document.getElementById("auth-password").value;
+  const message = document.getElementById("auth-message");
 
-  const {error}=await omeDB.auth.signInWithPassword({
-    email,password
-  });
+  try{
+    const username = getUsername();
+    const password =
+      document.getElementById("auth-password").value;
 
-  document.getElementById("auth-message").textContent=
-    error ? error.message : "로그인 성공! 😆";
+    if(!password){
+      throw new Error("비밀번호를 입력해 줘!");
+    }
 
-  updateAuth();
+    message.textContent = "로그인 중...";
+
+    const email = await usernameToEmail(username);
+
+    const {error} = await omeDB.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if(error) throw error;
+
+    message.textContent = "로그인 성공! 😆";
+    updateAuth();
+
+  }catch(error){
+    message.textContent = "로그인 오류: " + error.message;
+  }
 }
 
 // 로그아웃
@@ -334,7 +414,6 @@ async function showEggBook(){
   if(!await checkLogin())return;
 
   const eggs=getEggs();
-
   document.getElementById("eggArea").classList.remove("hidden");
 
   document.getElementById("eggContent").textContent=
