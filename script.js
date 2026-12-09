@@ -1,8 +1,54 @@
 
 const API_URL = "https://sujid24084-pixelgithubio.vercel.app/api/chat";
 
-let history = JSON.parse(localStorage.getItem("omemanse_history") || "[]");
+let history = [];
+let historyLoadedFor = null;
 
+// 로그인 사용자 확인
+async function getCurrentUser() {
+  if (!window.omeDB) return null;
+
+  const { data, error } = await window.omeDB.auth.getUser();
+
+  if (error || !data.user) return null;
+  return data.user;
+}
+
+// 계정별 기록 불러오기
+async function loadHistory() {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    history = [];
+    historyLoadedFor = null;
+    showHistory();
+    return;
+  }
+
+  if (historyLoadedFor === user.id) return;
+
+  const { data, error } = await window.omeDB
+    .from("chat_history")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("기록 불러오기 오류:", error.message);
+    return;
+  }
+
+  history = (data || []).map(item => ({
+    question: item.question,
+    reply: item.reply,
+    date: new Date(item.created_at).toLocaleString("ko-KR")
+  }));
+
+  historyLoadedFor = user.id;
+  showHistory();
+}
+
+// 사진 미리보기
 function previewImage() {
   const file = document.getElementById("photo").files[0];
   const preview = document.getElementById("preview");
@@ -13,8 +59,11 @@ function previewImage() {
   }
 }
 
+// 기록 화면
 function showHistory() {
   const box = document.getElementById("history");
+  if (!box) return;
+
   box.innerHTML = "";
 
   if (history.length === 0) {
@@ -22,7 +71,7 @@ function showHistory() {
     return;
   }
 
-  history.forEach((item, index) => {
+  history.forEach(item => {
     const div = document.createElement("div");
     div.className = "history-item";
 
@@ -47,14 +96,59 @@ function showHistory() {
   });
 }
 
-function clearHistory() {
-  if (!confirm("대화 기록을 모두 삭제할까요?")) return;
+// 기록 삭제
+async function clearHistory() {
+  if (!confirm("내 대화 기록을 모두 삭제할까요?")) return;
+
+  const user = await getCurrentUser();
+
+  if (!user) {
+    alert("먼저 로그인해 줘!");
+    return;
+  }
+
+  const { error } = await window.omeDB
+    .from("chat_history")
+    .delete()
+    .eq("user_id", user.id);
+
+  if (error) {
+    alert("삭제 오류: " + error.message);
+    return;
+  }
 
   history = [];
-  localStorage.removeItem("omemanse_history");
   showHistory();
 }
 
+// 기록 저장
+async function saveHistory(question, reply) {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    alert("로그인하면 대화 기록을 계정에 저장할 수 있어!");
+    return;
+  }
+
+  const { error } = await window.omeDB
+    .from("chat_history")
+    .insert({
+      user_id: user.id,
+      question,
+      reply
+    });
+
+  if (error) {
+    console.error("기록 저장 오류:", error.message);
+    alert("기록 저장 오류: " + error.message);
+    return;
+  }
+
+  historyLoadedFor = null;
+  await loadHistory();
+}
+
+// AI 질문
 async function askAI() {
   const question = document.getElementById("question").value.trim();
   const answer = document.getElementById("answer");
@@ -83,12 +177,14 @@ async function askAI() {
 
       image = await new Promise((resolve, reject) => {
         const reader = new FileReader();
+
         reader.onload = () => {
           resolve({
             mimeType: photo.type,
             data: reader.result.split(",")[1]
           });
         };
+
         reader.onerror = reject;
         reader.readAsDataURL(photo);
       });
@@ -112,15 +208,10 @@ async function askAI() {
     const reply = data.reply || "답변이 없습니다.";
     answer.textContent = reply;
 
-    history.push({
-      question: question || "사진에 대한 질문",
-      reply: reply,
-      date: new Date().toLocaleString("ko-KR")
-    });
-
-    localStorage.setItem("omemanse_history", JSON.stringify(history));
-
-    showHistory();
+    await saveHistory(
+      question || "사진에 대한 질문",
+      reply
+    );
 
     document.getElementById("question").value = "";
     document.getElementById("photo").value = "";
@@ -131,4 +222,14 @@ async function askAI() {
   }
 }
 
-showHistory();
+// 처음 시작
+window.addEventListener("load", async () => {
+  await loadHistory();
+
+  if (window.omeDB) {
+    window.omeDB.auth.onAuthStateChange(() => {
+      historyLoadedFor = null;
+      setTimeout(loadHistory, 0);
+    });
+  }
+});
