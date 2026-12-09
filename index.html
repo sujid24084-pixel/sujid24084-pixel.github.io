@@ -9,144 +9,170 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-*{box-sizing:border-box}
-
-body{
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:#7FFFD4;
-  color:#174d43;
+* {
+  box-sizing: border-box;
 }
 
-.app{
-  display:grid;
-  grid-template-columns:250px 1fr;
-  min-height:100vh;
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #7FFFD4;
+  color: #174d43;
 }
 
-.app.closed{grid-template-columns:1fr}
-
-.sidebar{
-  background:#d9fff3;
-  padding:18px;
-  display:flex;
-  flex-direction:column;
-  gap:10px;
+.app {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  min-height: 100vh;
 }
 
-.sidebar.hide{display:none}
-
-.brand{
-  font-size:26px;
-  font-weight:bold;
-  color:#159c83;
+.app.closed {
+  grid-template-columns: 1fr;
 }
 
-button,.upload{
-  border:0;
-  border-radius:10px;
-  padding:12px 15px;
-  margin:4px 2px;
-  background:#40c9a2;
-  color:white;
-  font-size:15px;
-  cursor:pointer;
+.sidebar {
+  background: #d9fff3;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.nav-button{
-  width:100%;
-  text-align:left;
-  background:#b9f2df;
-  color:#176b58;
+.sidebar.hide {
+  display: none;
 }
 
-.auth-box{
-  background:white;
-  padding:12px;
-  border-radius:12px;
-  margin-top:15px;
+.brand {
+  font-size: 26px;
+  font-weight: bold;
+  color: #159c83;
 }
 
-input{
-  width:100%;
-  padding:11px;
-  margin:5px 0;
-  border:1px solid #a8ead8;
-  border-radius:8px;
+button, .upload {
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin: 4px 2px;
+  background: #40c9a2;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
 }
 
-.main{padding:18px;min-width:0}
-
-.topbar{
-  display:flex;
-  align-items:center;
-  gap:12px;
+.nav-button {
+  width: 100%;
+  text-align: left;
+  background: #b9f2df;
+  color: #176b58;
 }
 
-h1{color:#159c83}
-
-.chat-container{
-  max-width:850px;
-  margin:auto;
-  background:white;
-  padding:20px;
-  border-radius:18px;
-  box-shadow:0 4px 18px #0002;
+.auth-box {
+  background: white;
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 15px;
 }
 
-textarea{
-  width:100%;
-  height:120px;
-  padding:13px;
-  border:2px solid #7FFFD4;
-  border-radius:12px;
-  font-size:16px;
+input {
+  width: 100%;
+  padding: 11px;
+  margin: 5px 0;
+  border: 1px solid #a8ead8;
+  border-radius: 8px;
 }
 
-#photo{display:none}
-
-#preview{
-  display:none;
-  max-width:100%;
-  max-height:250px;
-  margin-top:12px;
+.main {
+  padding: 18px;
+  min-width: 0;
 }
 
-#answer,#history{
-  margin-top:15px;
-  padding:15px;
-  border-radius:12px;
-  background:#e5fff6;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.history-item{
-  border-bottom:1px solid #b5eadb;
-  padding:12px 0;
+h1 {
+  color: #159c83;
 }
 
-.hidden{display:none!important}
-
-#secretButton{
-  position:fixed;
-  display:none;
-  width:22px;
-  height:22px;
-  padding:0;
-  margin:0;
-  border:0;
-  border-radius:50%;
-  background:#159c83;
-  opacity:0.22;
-  font-size:10px;
-  z-index:99999;
+.chat-container {
+  max-width: 850px;
+  margin: auto;
+  background: white;
+  padding: 20px;
+  border-radius: 18px;
+  box-shadow: 0 4px 18px #0002;
 }
 
-@media(max-width:650px){
-  .app{grid-template-columns:1fr}
-  .main{padding:10px}
-  .chat-container{padding:15px}
+textarea {
+  width: 100%;
+  height: 120px;
+  padding: 13px;
+  border: 2px solid #7FFFD4;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+#photo {
+  display: none;
+}
+
+#preview {
+  display: none;
+  max-width: 100%;
+  max-height: 250px;
+  margin-top: 12px;
+}
+
+#answer, #history {
+  margin-top: 15px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #e5fff6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.history-item {
+  border-bottom: 1px solid #b5eadb;
+  padding: 12px 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* 아주 작은 숨겨진 원 */
+#secretButton {
+  position: fixed;
+  display: none;
+  width: 8px;
+  height: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #159c83;
+  opacity: 0.3;
+  cursor: pointer;
+  z-index: 9999;
+}
+
+@media(max-width:650px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+
+  .main {
+    padding: 10px;
+  }
+
+  .chat-container {
+    padding: 15px;
+  }
 }
 </style>
 </head>
@@ -243,20 +269,20 @@ textarea{
   </main>
 </div>
 
-<!-- 화면에 작게 나타나는 숨겨진 버튼 -->
+<!-- 숨겨진 버튼 -->
 <button
   id="secretButton"
   type="button"
-  aria-label=" "
+  aria-label="숨겨진 버튼"
   onclick="revealSecretPassword()"
->·</button>
+></button>
 
 <script>
 const OME_SUPABASE_URL =
-  "https://rsbzimcbxyvkrvhuqyen.supabase.co";
+"https://rsbzimcbxyvkrvhuqyen.supabase.co";
 
 const OME_SUPABASE_KEY =
-  "sb_publishable_ByzfdeZzK7FAcpIJ2krFug_vbJklFsA";
+"sb_publishable_ByzfdeZzK7FAcpIJ2krFug_vbJklFsA";
 
 window.omeDB = window.supabase.createClient(
   OME_SUPABASE_URL,
@@ -264,7 +290,7 @@ window.omeDB = window.supabase.createClient(
 );
 
 // 아이디를 내부용 가상 이메일로 변환
-async function usernameToEmail(username){
+async function usernameToEmail(username) {
   const normalized = username.trim().normalize("NFC");
 
   const bytes = new TextEncoder().encode(normalized);
@@ -278,15 +304,15 @@ async function usernameToEmail(username){
 }
 
 // 아이디 검사
-function getUsername(){
+function getUsername() {
   const username =
     document.getElementById("auth-id").value.trim();
 
-  if(!username){
+  if (!username) {
     throw new Error("아이디를 입력해 줘!");
   }
 
-  if(username.length > 32){
+  if (username.length > 32) {
     throw new Error("아이디는 32자 이하로 입력해 줘!");
   }
 
@@ -294,39 +320,39 @@ function getUsername(){
 }
 
 // 메뉴 열기와 닫기
-function toggleSidebar(){
+function toggleSidebar() {
   document.getElementById("sidebar").classList.toggle("hide");
   document.getElementById("app").classList.toggle("closed");
 }
 
 // 새 대화
-function newConversation(){
+function newConversation() {
   document.getElementById("question").value = "";
   document.getElementById("answer").textContent = "흠....... 🤔";
   document.getElementById("photo").value = "";
   document.getElementById("preview").style.display = "none";
 }
 
-// 대화 기록으로 이동
-function goHistory(){
-  if(typeof showHistory === "function"){
+// 대화 기록
+function goHistory() {
+  if (typeof showHistory === "function") {
     showHistory();
   }
 
   document.getElementById("history-title")
-    .scrollIntoView({behavior:"smooth"});
+    .scrollIntoView({ behavior: "smooth" });
 }
 
 // 회원가입
-async function omeSignup(){
+async function omeSignup() {
   const message = document.getElementById("auth-message");
 
-  try{
+  try {
     const username = getUsername();
     const password =
       document.getElementById("auth-password").value;
 
-    if(password.length < 6){
+    if (password.length < 6) {
       throw new Error("비밀번호는 6자 이상 입력해 줘!");
     }
 
@@ -334,36 +360,36 @@ async function omeSignup(){
 
     const email = await usernameToEmail(username);
 
-    const {error} = await window.omeDB.auth.signUp({
+    const { error } = await omeDB.auth.signUp({
       email,
       password,
-      options:{
-        data:{
+      options: {
+        data: {
           username: username
         }
       }
     });
 
-    if(error) throw error;
+    if (error) throw error;
 
     message.textContent =
       "회원가입 성공! 이제 로그인해 줘! 😆";
 
-  }catch(error){
+  } catch (error) {
     message.textContent = "회원가입 오류: " + error.message;
   }
 }
 
 // 로그인
-async function omeLogin(){
+async function omeLogin() {
   const message = document.getElementById("auth-message");
 
-  try{
+  try {
     const username = getUsername();
     const password =
       document.getElementById("auth-password").value;
 
-    if(!password){
+    if (!password) {
       throw new Error("비밀번호를 입력해 줘!");
     }
 
@@ -371,24 +397,24 @@ async function omeLogin(){
 
     const email = await usernameToEmail(username);
 
-    const {error} = await window.omeDB.auth.signInWithPassword({
+    const { error } = await omeDB.auth.signInWithPassword({
       email,
       password
     });
 
-    if(error) throw error;
+    if (error) throw error;
 
     message.textContent = "로그인 성공! 😆";
     updateAuth();
 
-  }catch(error){
+  } catch (error) {
     message.textContent = "로그인 오류: " + error.message;
   }
 }
 
 // 로그아웃
-async function omeLogout(){
-  const {error} = await window.omeDB.auth.signOut();
+async function omeLogout() {
+  const { error } = await omeDB.auth.signOut();
 
   document.getElementById("auth-message").textContent =
     error ? error.message : "로그아웃했어!";
@@ -396,55 +422,44 @@ async function omeLogout(){
   updateAuth();
 }
 
-// 숨겨진 버튼 위치 변경
-function moveSecretButton(){
-  const btn = document.getElementById("secretButton");
-
-  btn.style.left = Math.random() * 92 + "vw";
-  btn.style.top = Math.random() * 90 + "vh";
-}
-
 // 로그인 상태 확인
-async function updateAuth(){
-  const {data} = await window.omeDB.auth.getUser();
+async function updateAuth() {
+  const { data } = await omeDB.auth.getUser();
   const loggedIn = !!data.user;
 
-  const btn = document.getElementById("secretButton");
+  const secretButton =
+    document.getElementById("secretButton");
 
-  if(loggedIn){
-    moveSecretButton();
-    btn.style.display = "block";
-  }else{
-    btn.style.display = "none";
-  }
+  secretButton.style.display = loggedIn ? "block" : "none";
 }
 
-window.omeDB.auth.onAuthStateChange(() => {
+omeDB.auth.onAuthStateChange(() => {
   updateAuth();
 });
 
 updateAuth();
 
+// 숨겨진 버튼 위치 이동
+function moveSecretButton() {
+  const button = document.getElementById("secretButton");
+
+  button.style.left = (5 + Math.random() * 90) + "vw";
+  button.style.top = (5 + Math.random() * 90) + "vh";
+}
+
+moveSecretButton();
+
 // 비밀번호 공개
-async function revealSecretPassword(){
-  const {data} = await window.omeDB.auth.getUser();
-
-  if(!data.user){
-    alert("로그인 후 이용할 수 있어!");
-    return;
-  }
-
+function revealSecretPassword() {
   const password =
-    "OME-" + Math.random().toString(36).slice(2,7).toUpperCase();
+    "OME-" + Math.random().toString(36).slice(2, 7).toUpperCase();
 
-  // script.js의 미니게임 코드가 읽을 비밀번호
   window.OME_SECRET_PASSWORD = password;
 
   alert("🔐 비밀번호: " + password);
-}
 
-// 새로고침할 때 위치 다시 변경
-moveSecretButton();
+  moveSecretButton();
+}
 </script>
 
 <script src="script.js"></script>
