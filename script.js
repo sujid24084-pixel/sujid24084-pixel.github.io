@@ -72,7 +72,7 @@ async function loadHistory() {
     .from("chat_history")
     .select("*")
     .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: true });
 
   if (error) {
     console.error("기록 불러오기 오류:", error.message);
@@ -287,7 +287,7 @@ function playVIPGame(includeVIPGames = false) {
 
   if (game === "우주 생존") {
     startSpaceGame();
-    return "🚀 지옥 난이도 우주 생존 시작!";
+    return "🚀 우주 생존 시작!";
   }
 
   let result = "";
@@ -351,7 +351,6 @@ function startMazeGame() {
     () => Array(SIZE).fill(1)
   );
 
-  // 길 만들기: DFS 미로 생성
   function generateMaze() {
     const stack = [{ x: 1, y: 1 }];
     maze[1][1] = 0;
@@ -402,15 +401,34 @@ function startMazeGame() {
   let player = { x: 1, y: 1 };
   const exit = { x: 11, y: 11 };
 
-  // 출구 주변 통로 확보
   maze[11][11] = 0;
   maze[10][11] = 0;
   maze[11][10] = 0;
-
-  // 보스방 연결
   maze[9][11] = 0;
   maze[9][10] = 0;
   maze[9][9] = 0;
+
+  // 추가 통로 2개
+  let opened = 0;
+
+  while (opened < 2) {
+    const x = 1 + Math.floor(Math.random() * 11);
+    const y = 1 + Math.floor(Math.random() * 11);
+
+    if (maze[y][x] !== 1) continue;
+
+    const wallsAround = [
+      maze[y - 1]?.[x],
+      maze[y + 1]?.[x],
+      maze[y]?.[x - 1],
+      maze[y]?.[x + 1]
+    ].filter(value => value === 0).length;
+
+    if (wallsAround >= 2) {
+      maze[y][x] = 0;
+      opened++;
+    }
+  }
 
   const keys = [];
   const traps = [];
@@ -457,7 +475,7 @@ function startMazeGame() {
   let finished = false;
   let invincible = false;
 
-  // 함정 위치는 움직임에 따라 이동
+  // 함정은 희미한 흔적만 남기고 움직임
   function moveTraps() {
     traps.forEach(trap => {
       const options = [
@@ -528,7 +546,9 @@ function startMazeGame() {
         } else if (keys.some(k => k.x === x && k.y === y && !k.used)) {
           cell.textContent = "🔑";
         } else if (traps.some(t => t.x === x && t.y === y)) {
-          cell.textContent = "☠️";
+          cell.textContent = "·";
+          cell.style.background = "#cbd8eb";
+          cell.style.color = "#aab8ce";
         } else if (fakeExit.x === x && fakeExit.y === y) {
           cell.textContent = "❌";
         } else if (exit.x === x && exit.y === y) {
@@ -622,6 +642,23 @@ function startMazeGame() {
       }
     }
 
+    // 막다른 길에 들어가면 체력 1 감소
+    const nearby = [
+      { x: nx + 1, y: ny },
+      { x: nx - 1, y: ny },
+      { x: nx, y: ny + 1 },
+      { x: nx, y: ny - 1 }
+    ].filter(p =>
+      p.x >= 0 && p.y >= 0 &&
+      p.x < SIZE && p.y < SIZE &&
+      maze[p.y][p.x] === 0
+    );
+
+    if (nearby.length <= 1) {
+      damage();
+      info.textContent = "⚠️ 막다른 길! 체력 " + health;
+    }
+
     moveTraps();
     draw();
   }
@@ -679,11 +716,11 @@ function startMazeGame() {
 }
 
 // ==============================
-// 지옥 우주 생존
+// 우주 생존: 과녁 수집 + 보스 전투
 // ==============================
 
 function startSpaceGame() {
-  const screen = createGameScreen("🚀 지옥 우주 생존");
+  const screen = createGameScreen("🚀 우주 생존");
 
   const board = screen.querySelector("#omeGameBoard");
   const info = screen.querySelector("#omeGameInfo");
@@ -694,15 +731,22 @@ function startSpaceGame() {
 
   let ship = 3;
   let rocks = [];
-  let missiles = [];
+  let targets = [];
+  let shots = [];
+
   let score = 0;
   let health = 3;
   let shield = 1;
+  let missileCount = 0;
   let time = 0;
+
   let bossHealth = 0;
   let bossActive = false;
+  let bossDefeated = false;
+  let nextBossAt = 45;
+  let bossAttackCount = 0;
+
   let finished = false;
-  let bossCooldown = 0;
 
   function draw() {
     board.innerHTML = "";
@@ -733,13 +777,21 @@ function startSpaceGame() {
           font-size:20px;
         `;
 
-        if (y === rows - 1 && x === ship) {
+        const isShip = y === rows - 1 && x === ship;
+        const isBoss = bossActive && y === 0 && x === 3;
+        const isShot = shots.some(s => s.x === x && s.y === y);
+        const isTarget = targets.some(t => t.x === x && t.y === y);
+        const isRock = rocks.some(r => r.x === x && r.y === y);
+
+        if (isShip) {
           cell.textContent = "🚀";
-        } else if (bossActive && y === 0 && x === 3) {
+        } else if (isBoss) {
           cell.textContent = "👾";
-        } else if (missiles.some(m => m.x === x && m.y === y)) {
+        } else if (isShot) {
+          cell.textContent = "⬆️";
+        } else if (isTarget) {
           cell.textContent = "🎯";
-        } else if (rocks.some(r => r.x === x && r.y === y)) {
+        } else if (isRock) {
           cell.textContent = "☄️";
         } else {
           cell.textContent = "·";
@@ -756,6 +808,7 @@ function startSpaceGame() {
       "⭐ " + score +
       " | ❤️ " + health +
       " | 🛡️ " + shield +
+      " | 🎯 미사일 " + missileCount +
       " | ⏱️ " + time + "초" +
       (bossActive ? " | 👾 보스 HP " + bossHealth : "");
   }
@@ -770,7 +823,7 @@ function startSpaceGame() {
       : "💥 우주선 파괴! 점수 " + score;
 
     alert(
-      (won ? "🏆 보스 격파!" : "💥 게임 오버!") +
+      (won ? "🏆 우주 생존 성공!" : "💥 게임 오버!") +
       "\n최종 점수: " + score
     );
   }
@@ -787,14 +840,49 @@ function startSpaceGame() {
 
     shield--;
     rocks = [];
-    missiles = [];
     info.textContent = "🛡️ 보호막 발동!";
+    draw();
+  }
+
+  // 과녁을 소모해 미사일 발사
+  function fireMissile() {
+    if (finished) return;
+
+    if (missileCount <= 0) {
+      info.textContent = "🎯 과녁을 먼저 모아 미사일을 얻어!";
+      return;
+    }
+
+    missileCount--;
+
+    shots.push({
+      x: ship,
+      y: rows - 2
+    });
+
+    info.textContent = "🚀 미사일 발사!";
     draw();
   }
 
   addGameButton(controls, "⬅️", () => moveShip(-1));
   addGameButton(controls, "➡️", () => moveShip(1));
-  addGameButton(controls, "🛡️ 보호막", useShield);
+
+  const actionRow = document.createElement("div");
+  actionRow.style.display = "flex";
+  actionRow.style.flexWrap = "wrap";
+  actionRow.style.justifyContent = "center";
+  actionRow.style.gap = "7px";
+  controls.appendChild(actionRow);
+
+  const fireButton = addGameButton(
+    actionRow,
+    "🚀 발사",
+    fireMissile
+  );
+
+  fireButton.style.background = "#c54b36";
+
+  addGameButton(actionRow, "🛡️ 보호막", useShield);
 
   function keyHandler(event) {
     if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") {
@@ -807,7 +895,12 @@ function startSpaceGame() {
       moveShip(1);
     }
 
-    if (event.key === " " || event.key.toLowerCase() === "s") {
+    if (event.key === " " || event.key.toLowerCase() === "f") {
+      event.preventDefault();
+      fireMissile();
+    }
+
+    if (event.key.toLowerCase() === "s") {
       event.preventDefault();
       useShield();
     }
@@ -817,11 +910,29 @@ function startSpaceGame() {
 
   function spawnBoss() {
     bossActive = true;
-    bossHealth = 8;
-    bossCooldown = 0;
+    bossHealth = 5;
+    bossAttackCount = 0;
     rocks = [];
-    missiles = [];
-    info.textContent = "👾 보스 등장! 피해서 공격 기회를 노려!";
+
+    info.textContent =
+      "👾 보스 등장! 과녁을 모아서 미사일로 공격해!";
+  }
+
+  function hitPlayer() {
+    if (shield > 0) {
+      shield--;
+      info.textContent = "🛡️ 보호막이 운석을 막았어!";
+    } else {
+      health--;
+      info.textContent = "💥 우주선 피격! 체력 " + health;
+    }
+
+    if (health <= 0) {
+      endGame(false);
+      return true;
+    }
+
+    return false;
   }
 
   const timer = setInterval(() => {
@@ -835,94 +946,113 @@ function startSpaceGame() {
 
     const difficulty = 1 + Math.floor(time / 60);
 
-    // 보스는 60초마다 등장
-    if (time % 60 === 0 && !bossActive) {
+    // 보스는 45초부터 등장
+    if (time >= nextBossAt && !bossActive && !bossDefeated) {
       spawnBoss();
+      nextBossAt += 60;
     }
 
-    // 운석 생성
-    if (Math.random() < Math.min(0.85, 0.35 + difficulty * 0.08)) {
+    // 일반 운석 생성
+    if (Math.random() < Math.min(0.55, 0.22 + difficulty * 0.035)) {
       rocks.push({
         x: Math.floor(Math.random() * lanes),
         y: 0
       });
     }
 
-    // 유도 미사일 생성
-    if (Math.random() < 0.12 + difficulty * 0.025) {
-      missiles.push({
+    // 과녁 아이템 생성
+    if (Math.random() < 0.24) {
+      targets.push({
         x: Math.floor(Math.random() * lanes),
         y: 0
       });
     }
 
-    // 보스 공격
-    if (bossActive) {
-      bossCooldown++;
+    // 운석 이동
+    rocks.forEach(rock => {
+      rock.y++;
+    });
 
-      if (bossCooldown % 2 === 0) {
+    // 과녁 이동
+    targets.forEach(target => {
+      target.y++;
+    });
+
+    // 플레이어 미사일 이동
+    shots.forEach(shot => {
+      shot.y--;
+    });
+
+    // 보스 공격: 이전보다 느리게 공격
+    if (bossActive) {
+      bossAttackCount++;
+
+      if (bossAttackCount % 4 === 0) {
         rocks.push({
           x: Math.floor(Math.random() * lanes),
           y: 0
         });
       }
+    }
 
-      if (bossCooldown % 5 === 0) {
-        bossHealth--;
+    // 미사일과 보스 충돌
+    if (bossActive) {
+      const bossShots = shots.filter(shot =>
+        shot.x === 3 && shot.y <= 0
+      );
+
+      if (bossShots.length > 0) {
+        bossHealth -= bossShots.length;
+        shots = shots.filter(shot =>
+          !(shot.x === 3 && shot.y <= 0)
+        );
+
+        info.textContent = "💥 보스 명중! 남은 체력 " + Math.max(0, bossHealth);
 
         if (bossHealth <= 0) {
+          bossHealth = 0;
           bossActive = false;
+          bossDefeated = true;
           score += 100;
-          info.textContent = "🎉 보스 격파! +100점!";
+
+          info.textContent = "🎉 보스 격파! 보너스 100점!";
         }
       }
     }
 
-    rocks.forEach(rock => rock.y++);
-
-    missiles.forEach(missile => {
-      missile.y++;
-
-      if (missile.y < rows - 1) {
-        if (missile.x < ship) missile.x++;
-        else if (missile.x > ship) missile.x--;
-      }
-    });
-
-    const hitRock = rocks.some(r =>
-      r.y === rows - 1 && r.x === ship
+    // 과녁 획득
+    const collectedTargets = targets.filter(target =>
+      target.y >= rows - 1 && target.x === ship
     );
 
-    const hitMissile = missiles.some(m =>
-      m.y === rows - 1 && m.x === ship
-    );
+    if (collectedTargets.length > 0) {
+      missileCount += collectedTargets.length;
+      score += collectedTargets.length * 5;
 
-    if (hitRock || hitMissile) {
-      if (shield > 0 && hitMissile) {
-        shield--;
-      } else {
-        health--;
-      }
-
-      rocks = rocks.filter(r =>
-        !(r.y === rows - 1 && r.x === ship)
-      );
-
-      missiles = missiles.filter(m =>
-        !(m.y === rows - 1 && m.x === ship)
-      );
-
-      if (health <= 0) {
-        endGame(false);
-        return;
-      }
+      info.textContent =
+        "🎯 과녁 획득! 미사일 +" + collectedTargets.length;
     }
 
-    rocks = rocks.filter(r => r.y < rows);
-    missiles = missiles.filter(m => m.y < rows);
+    // 우주선과 운석 충돌
+    const hitRocks = rocks.filter(rock =>
+      rock.y >= rows - 1 && rock.x === ship
+    );
 
-    // 180초 생존 + 보스 처치
-    if (time >= 180 && !bossActive) {
+    if (hitRocks.length > 0) {
+      rocks = rocks.filter(rock =>
+        !(rock.y >= rows - 1 && rock.x === ship)
+      );
+
+      if (hitPlayer()) return;
+    }
+
+    // 화면 밖 물체 제거
+    rocks = rocks.filter(rock => rock.y < rows);
+    targets = targets.filter(target => target.y < rows);
+    shots = shots.filter(shot => shot.y >= 0);
+
+    // 180초 생존하고 보스까지 격파하면 승리
+    if (time >= 180 && bossDefeated && !bossActive) {
       endGame(true);
       return;
     }
@@ -1075,7 +1205,10 @@ async function askAI() {
         body: JSON.stringify({
           message: question,
           image,
-          history
+          history: history.slice(-100).map(item => ({
+            question: item.question,
+            reply: item.reply
+          }))
         }),
         signal: controller.signal
       });
