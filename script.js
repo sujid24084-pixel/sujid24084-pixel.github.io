@@ -1,4 +1,4 @@
-
+```javascript
 const API_URL = "https://sujid24084-pixelgithubio.vercel.app/api/chat";
 
 let history = [];
@@ -12,6 +12,42 @@ async function getCurrentUser() {
 
   if (error || !data.user) return null;
   return data.user;
+}
+
+// VIP 계정 확인
+async function isVIPUser() {
+  const user = await getCurrentUser();
+
+  if (!user || typeof usernameToEmail !== "function") {
+    return false;
+  }
+
+  const vipEmail = await usernameToEmail("ome083");
+  return user.email === vipEmail;
+}
+
+// VIP 말풍선 효과
+async function updateVIPStyle() {
+  const answer = document.getElementById("answer");
+  if (!answer) return;
+
+  const vip = await isVIPUser();
+
+  if (vip) {
+    answer.style.background = "linear-gradient(135deg, #352052, #63418c)";
+    answer.style.color = "#fff2b0";
+    answer.style.border = "2px solid #e6c56d";
+    answer.style.borderRadius = "15px";
+    answer.style.boxShadow = "0 0 15px rgba(230,197,109,0.5)";
+    answer.style.padding = "15px";
+  } else {
+    answer.style.background = "";
+    answer.style.color = "";
+    answer.style.border = "";
+    answer.style.borderRadius = "";
+    answer.style.boxShadow = "";
+    answer.style.padding = "";
+  }
 }
 
 // 계정별 기록 불러오기
@@ -89,6 +125,7 @@ function showHistory() {
     button.onclick = () => {
       document.getElementById("question").value = item.question;
       document.getElementById("answer").textContent = item.reply;
+      updateVIPStyle();
     };
 
     div.append(date, question, reply, button);
@@ -148,138 +185,43 @@ async function saveHistory(question, reply) {
   await loadHistory();
 }
 
-// AI 질문
-async function askAI() {
-  const question = document.getElementById("question").value.trim();
-  const answer = document.getElementById("answer");
-  const photo = document.getElementById("photo").files[0];
+// 랜덤 미니게임
+function playVIPGame() {
+  const games = ["숫자 맞히기", "가위바위보", "수학 퀴즈"];
 
-  if (!question && !photo) {
-    answer.textContent = "질문이나 사진을 올려 주세요!제발.....";
-    return;
+  const previous = sessionStorage.getItem("omeLastGame");
+  const choices = games.filter(game => game !== previous);
+  const game = choices[Math.floor(Math.random() * choices.length)];
+
+  sessionStorage.setItem("omeLastGame", game);
+
+  let result = "";
+
+  if (game === "숫자 맞히기") {
+    const number = Math.floor(Math.random() * 10) + 1;
+    const guess = prompt("🎮 1~10 중 숫자를 맞혀 봐!");
+
+    result = Number(guess) === number
+      ? "정답!! 🎉"
+      : "아쉽다! 정답은 " + number + "이야!";
   }
 
-  answer.textContent = "흠....... 🤔";
+  if (game === "가위바위보") {
+    const list = ["가위", "바위", "보"];
+    const computer = list[Math.floor(Math.random() * 3)];
+    const player = prompt("가위, 바위, 보 중 하나를 입력해!");
 
-  try {
-    let image = null;
+    result = "오메는 " + computer + "!";
 
-    if (photo) {
-      if (!photo.type.startsWith("image/")) {
-        answer.textContent = "이미지 파일만 올려 주세요.제발.....";
-        return;
-      }
-
-      if (photo.size > 4 * 1024 * 1024) {
-        answer.textContent = "사진은 4MB 이하로 올려 주세요.제발.....";
-        return;
-      }
-
-      image = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-
-        reader.onload = () => {
-          resolve({
-            mimeType: photo.type,
-            data: reader.result.split(",")[1]
-          });
-        };
-
-        reader.onerror = reject;
-        reader.readAsDataURL(photo);
-      });
-    }
-    // 🔐 비밀번호 입력 시 미니게임 실행
-    if (
-      window.OME_SECRET_PASSWORD &&
-      question.trim() === window.OME_SECRET_PASSWORD
-    ) {
-      const games = ["숫자 맞히기", "가위바위보", "간단한 수학 퀴즈"];
-
-      let previous = sessionStorage.getItem("omeLastGame");
-      let choices = games.filter(game => game !== previous);
-
-      const game = choices[Math.floor(Math.random() * choices.length)];
-      sessionStorage.setItem("omeLastGame", game);
-
-      let result = "";
-
-      if (game === "숫자 맞히기") {
-        const answerNumber = Math.floor(Math.random() * 10) + 1;
-        const guess = prompt("🎮 1부터 10까지 숫자를 맞혀 봐!");
-        result = Number(guess) === answerNumber
-          ? "정답이야!! 🎉"
-          : "아쉽다! 정답은 " + answerNumber + "이야!";
-      }
-
-      if (game === "가위바위보") {
-        const choices = ["가위", "바위", "보"];
-        const computer = choices[Math.floor(Math.random() * 3)];
-        const player = prompt("가위, 바위, 보 중 하나를 입력해!");
-
-        result = "오메는 " + computer + "!";
-        if (player === computer) result += " 비겼어!";
-        else if (
-          (player === "가위" && computer === "보") ||
-          (player === "바위" && computer === "가위") ||
-          (player === "보" && computer === "바위")
-        ) result += " 네가 이겼어! 🎉";
-        else result += " 오메가 이겼어!";
-      }
-
-      if (game === "간단한 수학 퀴즈") {
-        const a = Math.floor(Math.random() * 10) + 1;
-        const b = Math.floor(Math.random() * 10) + 1;
-        const guess = prompt(a + " + " + b + " = ?");
-        result = Number(guess) === a + b
-          ? "정답!! 🥳"
-          : "아쉬워! 정답은 " + (a + b) + "이야!";
-      }
-
-      answer.textContent = "🎮 " + game + "\n" + result;
-      document.getElementById("question").value = "";
-      return;
-    }
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ message: question, image })
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      answer.textContent = "오류: " + (data.error || res.status);
-      return;
-    }
-
-    const reply = data.reply || "답변이 없습니다.";
-    answer.textContent = reply;
-
-    await saveHistory(
-      question || "사진에 대한 질문",
-      reply
-    );
-
-    document.getElementById("question").value = "";
-    document.getElementById("photo").value = "";
-    document.getElementById("preview").style.display = "none";
-
-  } catch (error) {
-    answer.textContent = "연결 오류: " + error.message;
+    if (player === computer) result += " 비겼어!";
+    else if (
+      (player === "가위" && computer === "보") ||
+      (player === "바위" && computer === "가위") ||
+      (player === "보" && computer === "바위")
+    ) result += " 네가 이겼어! 🎉";
+    else result += " 오메가 이겼어!";
   }
-}
 
-// 처음 시작
-window.addEventListener("load", async () => {
-  await loadHistory();
-
-  if (window.omeDB) {
-    window.omeDB.auth.onAuthStateChange(() => {
-      historyLoadedFor = null;
-      setTimeout(loadHistory, 0);
-    });
-  }
-});
+  if (game === "수학 퀴즈") {
+    const a = Math.floor(Math.random() * 10) + 1;
+    const b =
