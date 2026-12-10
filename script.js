@@ -1074,7 +1074,8 @@ async function askAI() {
         },
         body: JSON.stringify({
           message: question,
-          image
+          image,
+          history
         }),
         signal: controller.signal
       });
