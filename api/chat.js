@@ -15,7 +15,11 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { message, image, history = [] } = req.body || {};
+    const {
+      message,
+      image,
+      history = []
+    } = req.body || {};
 
     if (!message && !image) {
       return res.status(400).json({
@@ -23,11 +27,10 @@ module.exports = async (req, res) => {
       });
     }
 
-    // 이전 대화 최대 15개 불러오기
     const contents = [];
 
     const previousHistory = Array.isArray(history)
-      ? history.slice(-15)
+      ? history.slice(-100)
       : [];
 
     for (const item of previousHistory) {
@@ -46,7 +49,6 @@ module.exports = async (req, res) => {
       }
     }
 
-    // 현재 질문 추가
     const parts = [];
 
     if (message) {
