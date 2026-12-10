@@ -185,8 +185,15 @@ async function saveHistory(question, reply) {
 }
 
 // 랜덤 미니게임
+
 function playVIPGame() {
-  const games = ["숫자 맞히기", "가위바위보", "수학 퀴즈"];
+  const games = [
+    "숫자 맞히기",
+    "가위바위보",
+    "수학 퀴즈",
+    "미로 탈출",
+    "우주 생존"
+  ];
 
   const previous = sessionStorage.getItem("omeLastGame");
   const choices = games.filter(game => game !== previous);
@@ -200,9 +207,11 @@ function playVIPGame() {
     const number = Math.floor(Math.random() * 10) + 1;
     const guess = prompt("🎮 1~10 중 숫자를 맞혀 봐!");
 
-    result = Number(guess) === number
-      ? "정답!! 🎉"
-      : "아쉽다! 정답은 " + number + "이야!";
+    result = guess === null
+      ? "게임 취소!"
+      : Number(guess) === number
+        ? "정답!! 🎉"
+        : "아쉽다! 정답은 " + number + "이야!";
   }
 
   if (game === "가위바위보") {
@@ -211,36 +220,119 @@ function playVIPGame() {
     const player = prompt("가위, 바위, 보 중 하나를 입력해!");
 
     if (player === null) {
-      result = "게임을 취소했어!";
+      result = "게임 취소!";
     } else {
       result = "오메는 " + computer + "!";
 
-      if (player === computer) {
-        result += " 비겼어!";
-      } else if (
+      if (player === computer) result += " 비겼어!";
+      else if (
         (player === "가위" && computer === "보") ||
         (player === "바위" && computer === "가위") ||
         (player === "보" && computer === "바위")
-      ) {
-        result += " 네가 이겼어! 🎉";
-      } else {
-        result += " 오메가 이겼어!";
-      }
+      ) result += " 네가 이겼어! 🎉";
+      else result += " 오메가 이겼어!";
     }
   }
 
   if (game === "수학 퀴즈") {
     const a = Math.floor(Math.random() * 10) + 1;
     const b = Math.floor(Math.random() * 10) + 1;
-    const answer = prompt("🎮 문제: " + a + " + " + b + " = ?");
+    const answer = prompt(a + " + " + b + " = ?");
 
-    result = Number(answer) === a + b
-      ? "정답!! 천재인데?! 🎉"
-      : "아쉽다! 정답은 " + (a + b) + "이야!";
+    result = answer === null
+      ? "게임 취소!"
+      : Number(answer) === a + b
+        ? "정답!! 천재인데?! 🎉"
+        : "아쉽다! 정답은 " + (a + b) + "이야!";
   }
 
-  return "🎮 " + game + "\n" + result;
+  // 미로 탈출
+  if (game === "미로 탈출") {
+    let success = true;
+    const paths = ["왼쪽", "가운데", "오른쪽"];
+
+    for (let i = 1; i <= 3; i++) {
+      const safe = paths[Math.floor(Math.random() * 3)];
+      const choice = prompt(
+        "🧩 미로 " + i + "번째 갈림길!\n" +
+        "1. 왼쪽\n2. 가운데\n3. 오른쪽\n\n" +
+        "어느 길로 갈까?"
+      );
+
+      if (choice === null) {
+        success = false;
+        result = "미로 탐험을 취소했어!";
+        break;
+      }
+
+      const selected = paths[Number(choice) - 1];
+
+      if (!selected) {
+        success = false;
+        result = "잘못된 선택이야! 미로에 갇혔어!";
+        break;
+      }
+
+      if (selected !== safe) {
+        success = false;
+        result = "💥 함정에 걸렸어!\n정답 길은 " + safe + "이었어!";
+        break;
+      }
+    }
+
+    if (success) {
+      result = "🏆 미로 탈출 성공!!\n보물을 찾았어! 🎉";
+    }
+  }
+
+  // 우주 생존
+  if (game === "우주 생존") {
+    let score = 0;
+    let alive = true;
+
+    for (let i = 1; i <= 5; i++) {
+      const attack = Math.floor(Math.random() * 3) + 1;
+
+      const choice = prompt(
+        "🚀 우주 생존 " + i + "/5 라운드!\n" +
+        "적의 공격을 피해!\n\n" +
+        "1. 왼쪽으로 피하기\n" +
+        "2. 가운데로 피하기\n" +
+        "3. 오른쪽으로 피하기"
+      );
+
+      if (choice === null) {
+        alive = false;
+        result = "우주 탈출을 선택했어!";
+        break;
+      }
+
+      const selected = Number(choice);
+
+      if (![1, 2, 3].includes(selected)) {
+        alive = false;
+        result = "잘못된 조작이야! 우주선이 충돌했어!";
+        break;
+      }
+
+      if (selected === attack) {
+        alive = false;
+        result = "💥 적의 공격에 맞았어!\n생존 라운드: " + (i - 1);
+        break;
+      }
+
+      score++;
+      alert("✨ 회피 성공! (" + score + "/5)");
+    }
+
+    if (alive) {
+      result = "🏆 우주 생존 성공!!\n5라운드 모두 살아남았어!";
+    }
+  }
+
+  return "🎮 " + game + "\n\n" + result;
 }
+
 
 // VIP 화면 효과
 function playVIPEffect() {
