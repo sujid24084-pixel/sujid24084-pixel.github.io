@@ -138,18 +138,37 @@ textarea {
   margin-top: 12px;
 }
 
-#answer, #history {
+/* AI 답변 */
+#answer {
   margin-top: 15px;
   padding: 15px;
   border-radius: 12px;
   background: #e5fff6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  line-height: 1.6;
 }
 
+/* 채팅 기록 */
+#history {
+  margin-top: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 60vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+/* 질문과 답변 */
 .history-item {
-  border-bottom: 1px solid #b5eadb;
-  padding: 12px 0;
+  border: 1px solid #b5eadb;
+  border-radius: 14px;
+  padding: 14px;
+  background: #e5fff6;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .hidden { display: none !important; }
@@ -242,8 +261,10 @@ textarea {
 
       <hr>
 
-      <h2 id="history-title">📚 현재 대화 기록</h2>
+      <h2 id="history-title">💬 대화 내용</h2>
+
       <button onclick="clearHistory()">🗑️ 기록 모두 삭제</button>
+
       <div id="history"></div>
     </div>
   </main>
