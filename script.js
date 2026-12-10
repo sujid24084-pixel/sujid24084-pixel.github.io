@@ -182,6 +182,10 @@ function showHistory() {
   });
 }
 
+// ==============================
+// 대화 목록 표시
+// ==============================
+
 function renderConversationList() {
   const box = document.getElementById("conversation-list");
   if (!box) return;
@@ -197,6 +201,17 @@ function renderConversationList() {
   }
 
   conversations.forEach(conversation => {
+    const row = document.createElement("div");
+
+    row.style.cssText = `
+      display:flex;
+      align-items:center;
+      gap:5px;
+      width:100%;
+      margin-bottom:6px;
+      position:relative;
+    `;
+
     const button = document.createElement("button");
 
     button.className =
@@ -205,11 +220,160 @@ function renderConversationList() {
 
     button.textContent = "💬 " + conversation.title;
     button.title = conversation.title;
+
+    button.style.cssText = `
+      flex:1;
+      min-width:0;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    `;
+
     button.onclick = () => openConversation(conversation.id);
 
-    box.appendChild(button);
+    const menuButton = document.createElement("button");
+
+    menuButton.textContent = "⋯";
+    menuButton.title = "대화 메뉴";
+
+    menuButton.style.cssText = `
+      width:36px;
+      min-width:36px;
+      height:36px;
+      border:0;
+      border-radius:8px;
+      background:#e9f0f5;
+      color:#333;
+      font-size:22px;
+      cursor:pointer;
+    `;
+
+    menuButton.onclick = event => {
+      event.stopPropagation();
+
+      const oldMenu = row.querySelector(".conversation-menu");
+
+      if (oldMenu) {
+        oldMenu.remove();
+        return;
+      }
+
+      document.querySelectorAll(".conversation-menu").forEach(menu => {
+        menu.remove();
+      });
+
+      const menu = document.createElement("div");
+      menu.className = "conversation-menu";
+
+      menu.style.cssText = `
+        position:absolute;
+        right:0;
+        top:38px;
+        z-index:1000;
+        background:white;
+        border:1px solid #ddd;
+        border-radius:10px;
+        padding:5px;
+        box-shadow:0 3px 12px rgba(0,0,0,0.15);
+      `;
+
+      const deleteButton = document.createElement("button");
+
+      deleteButton.textContent = "🗑️ 대화 삭제";
+
+      deleteButton.style.cssText = `
+        border:0;
+        background:white;
+        color:#e53935;
+        padding:10px 14px;
+        border-radius:7px;
+        cursor:pointer;
+        font-size:14px;
+      `;
+
+      deleteButton.onclick = async () => {
+        menu.remove();
+        await deleteConversation(conversation.id);
+      };
+
+      menu.appendChild(deleteButton);
+      row.appendChild(menu);
+    };
+
+    row.append(button, menuButton);
+    box.appendChild(row);
   });
 }
+
+// ==============================
+// 대화 개별 삭제
+// ==============================
+
+async function deleteConversation(id) {
+  const conversation = conversations.find(item => item.id === id);
+
+  if (!conversation) return;
+
+  if (!confirm(
+    '"' + conversation.title + '" 대화를 삭제할까?\n삭제하면 복구할 수 없어!'
+  )) {
+    return;
+  }
+
+  const user = await getCurrentUser();
+
+  if (!user) {
+    alert("먼저 로그인해 줘!");
+    return;
+  }
+
+  const { error } = await window.omeDB
+    .from("chat_history")
+    .delete()
+    .eq("user_id", user.id)
+    .eq("conversation_id", id);
+
+  if (error) {
+    alert("대화 삭제 오류: " + error.message);
+    console.error(error);
+    return;
+  }
+
+  if (currentConversationId === id) {
+    currentConversationId = null;
+    history = [];
+
+    const answer = document.getElementById("answer");
+
+    if (answer) {
+      answer.textContent = "대화를 삭제했어! 새 대화를 시작해 봐!";
+    }
+
+    const question = document.getElementById("question");
+    if (question) question.value = "";
+
+    const photo = document.getElementById("photo");
+    if (photo) photo.value = "";
+
+    const preview = document.getElementById("preview");
+
+    if (preview) {
+      preview.style.display = "none";
+      preview.removeAttribute("src");
+    }
+  }
+
+  historyLoadedFor = null;
+  await loadHistory();
+
+  await updateVIPStyle();
+
+  alert("대화를 삭제했어! 🗑️");
+}
+
+// ==============================
+// 대화 열기
+// ==============================
 
 async function openConversation(id) {
   const conversation = conversations.find(item => item.id === id);
@@ -245,6 +409,10 @@ async function openConversation(id) {
   await updateVIPStyle();
 }
 
+// ==============================
+// 새 대화 만들기
+// ==============================
+
 function createNewConversation() {
   currentConversationId = createConversationId();
   history = [];
@@ -267,6 +435,15 @@ function createNewConversation() {
   renderConversationList();
   updateVIPStyle();
 }
+
+// HTML에서 newConversation()을 호출하는 경우도 지원
+function newConversation() {
+  createNewConversation();
+}
+
+// ==============================
+// 모든 대화 삭제
+// ==============================
 
 async function clearHistory() {
   if (!confirm("내 대화 기록을 모두 삭제할까?")) return;
@@ -301,6 +478,10 @@ async function clearHistory() {
 
   alert("대화 기록을 모두 삭제했어!");
 }
+
+// ==============================
+// 대화 저장
+// ==============================
 
 async function saveHistory(question, reply) {
   const user = await getCurrentUser();
