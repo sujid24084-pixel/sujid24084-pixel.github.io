@@ -185,15 +185,17 @@ async function saveHistory(question, reply) {
 }
 
 // 랜덤 미니게임
-
-function playVIPGame() {
+// VIP 전용 게임은 includeVIPGames가 true일 때만 포함
+function playVIPGame(includeVIPGames = false) {
   const games = [
     "숫자 맞히기",
     "가위바위보",
-    "수학 퀴즈",
-    "미로 탈출",
-    "우주 생존"
+    "수학 퀴즈"
   ];
+
+  if (includeVIPGames) {
+    games.push("미로 탈출", "우주 생존");
+  }
 
   const previous = sessionStorage.getItem("omeLastGame");
   const choices = games.filter(game => game !== previous);
@@ -203,6 +205,7 @@ function playVIPGame() {
 
   let result = "";
 
+  // 숫자 맞히기
   if (game === "숫자 맞히기") {
     const number = Math.floor(Math.random() * 10) + 1;
     const guess = prompt("🎮 1~10 중 숫자를 맞혀 봐!");
@@ -214,6 +217,7 @@ function playVIPGame() {
         : "아쉽다! 정답은 " + number + "이야!";
   }
 
+  // 가위바위보
   if (game === "가위바위보") {
     const list = ["가위", "바위", "보"];
     const computer = list[Math.floor(Math.random() * 3)];
@@ -224,16 +228,21 @@ function playVIPGame() {
     } else {
       result = "오메는 " + computer + "!";
 
-      if (player === computer) result += " 비겼어!";
-      else if (
+      if (player === computer) {
+        result += " 비겼어!";
+      } else if (
         (player === "가위" && computer === "보") ||
         (player === "바위" && computer === "가위") ||
         (player === "보" && computer === "바위")
-      ) result += " 네가 이겼어! 🎉";
-      else result += " 오메가 이겼어!";
+      ) {
+        result += " 네가 이겼어! 🎉";
+      } else {
+        result += " 오메가 이겼어!";
+      }
     }
   }
 
+  // 수학 퀴즈
   if (game === "수학 퀴즈") {
     const a = Math.floor(Math.random() * 10) + 1;
     const b = Math.floor(Math.random() * 10) + 1;
@@ -246,17 +255,18 @@ function playVIPGame() {
         : "아쉽다! 정답은 " + (a + b) + "이야!";
   }
 
-  // 미로 탈출
+  // VIP 전용: 미로 탈출
   if (game === "미로 탈출") {
     let success = true;
     const paths = ["왼쪽", "가운데", "오른쪽"];
 
     for (let i = 1; i <= 3; i++) {
       const safe = paths[Math.floor(Math.random() * 3)];
+
       const choice = prompt(
-        "🧩 미로 " + i + "번째 갈림길!\n" +
+        "👑 VIP 미로 탈출 " + i + "/3\n\n" +
         "1. 왼쪽\n2. 가운데\n3. 오른쪽\n\n" +
-        "어느 길로 갈까?"
+        "안전한 길을 골라!"
       );
 
       if (choice === null) {
@@ -269,41 +279,41 @@ function playVIPGame() {
 
       if (!selected) {
         success = false;
-        result = "잘못된 선택이야! 미로에 갇혔어!";
+        result = "잘못된 선택이야!";
         break;
       }
 
       if (selected !== safe) {
         success = false;
-        result = "💥 함정에 걸렸어!\n정답 길은 " + safe + "이었어!";
+        result = "💥 함정에 걸렸어!\n안전한 길은 " + safe + "이었어!";
         break;
       }
+
+      alert("✨ 안전한 길이야! 다음으로!");
     }
 
     if (success) {
-      result = "🏆 미로 탈출 성공!!\n보물을 찾았어! 🎉";
+      result = "🏆 미로 탈출 성공!!\nVIP 보물을 찾았어!";
     }
   }
 
-  // 우주 생존
+  // VIP 전용: 우주 생존
   if (game === "우주 생존") {
-    let score = 0;
     let alive = true;
+    let score = 0;
 
     for (let i = 1; i <= 5; i++) {
       const attack = Math.floor(Math.random() * 3) + 1;
 
       const choice = prompt(
-        "🚀 우주 생존 " + i + "/5 라운드!\n" +
+        "🚀 VIP 우주 생존 " + i + "/5\n\n" +
         "적의 공격을 피해!\n\n" +
-        "1. 왼쪽으로 피하기\n" +
-        "2. 가운데로 피하기\n" +
-        "3. 오른쪽으로 피하기"
+        "1. 왼쪽\n2. 가운데\n3. 오른쪽"
       );
 
       if (choice === null) {
         alive = false;
-        result = "우주 탈출을 선택했어!";
+        result = "우주 탐험을 취소했어!";
         break;
       }
 
@@ -311,18 +321,18 @@ function playVIPGame() {
 
       if (![1, 2, 3].includes(selected)) {
         alive = false;
-        result = "잘못된 조작이야! 우주선이 충돌했어!";
+        result = "잘못된 조작이야!";
         break;
       }
 
       if (selected === attack) {
         alive = false;
-        result = "💥 적의 공격에 맞았어!\n생존 라운드: " + (i - 1);
+        result = "💥 우주선이 공격받았어!\n생존 라운드: " + score;
         break;
       }
 
       score++;
-      alert("✨ 회피 성공! (" + score + "/5)");
+      alert("✨ 회피 성공! " + score + "/5");
     }
 
     if (alive) {
@@ -332,7 +342,6 @@ function playVIPGame() {
 
   return "🎮 " + game + "\n\n" + result;
 }
-
 
 // VIP 화면 효과
 function playVIPEffect() {
@@ -358,7 +367,7 @@ async function runVIPCommand(question, answer) {
   }
 
   if (question === "503") {
-    answer.textContent = playVIPGame();
+    answer.textContent = playVIPGame(true);
   }
 
   if (question === "오메란다,얘야") {
@@ -375,6 +384,7 @@ async function runVIPCommand(question, answer) {
 }
 
 // 비밀 암호 미니게임
+// 비밀 암호 게임에는 기존 게임 3개만 등장
 function runSecretGame(question, answer) {
   if (
     typeof window.OME_SECRET_PASSWORD !== "string" ||
@@ -384,7 +394,7 @@ function runSecretGame(question, answer) {
     return false;
   }
 
-  answer.textContent = "🔐 비밀 암호 확인!\n" + playVIPGame();
+  answer.textContent = "🔐 비밀 암호 확인!\n" + playVIPGame(false);
   return true;
 }
 
@@ -430,10 +440,9 @@ async function askAI() {
         const reader = new FileReader();
 
         reader.onload = () => {
-          const result = reader.result;
           resolve({
             mimeType: photo.type,
-            data: result.split(",")[1]
+            data: reader.result.split(",")[1]
           });
         };
 
@@ -497,6 +506,7 @@ async function askAI() {
     if (photoInput) photoInput.value = "";
 
     const preview = document.getElementById("preview");
+
     if (preview) {
       preview.style.display = "none";
       preview.removeAttribute("src");
