@@ -143,7 +143,6 @@ textarea {
   display: none !important;
 }
 
-/* 아주 작은 숨겨진 원 */
 #secretButton {
   position: fixed;
   display: none;
@@ -183,9 +182,9 @@ textarea {
 
   <aside class="sidebar" id="sidebar">
 
-<div class="brand">
-  😆오메 <span id="vipBadge" style="display:none;">👑 VIP</span>
-</div>
+    <div class="brand">
+      😆오메 <span id="vipBadge" style="display:none;">👑 VIP</span>
+    </div>
 
     <button onclick="newConversation()">＋ 새 대화</button>
 
@@ -271,7 +270,6 @@ textarea {
   </main>
 </div>
 
-<!-- 숨겨진 버튼 -->
 <button
   id="secretButton"
   type="button"
@@ -291,7 +289,6 @@ window.omeDB = window.supabase.createClient(
   OME_SUPABASE_KEY
 );
 
-// 아이디를 내부용 가상 이메일로 변환
 async function usernameToEmail(username) {
   const normalized = username.trim().normalize("NFC");
 
@@ -305,7 +302,6 @@ async function usernameToEmail(username) {
   return hex + "@users.example.com";
 }
 
-// 아이디 검사
 function getUsername() {
   const username =
     document.getElementById("auth-id").value.trim();
@@ -321,13 +317,11 @@ function getUsername() {
   return username;
 }
 
-// 메뉴 열기와 닫기
 function toggleSidebar() {
   document.getElementById("sidebar").classList.toggle("hide");
   document.getElementById("app").classList.toggle("closed");
 }
 
-// 새 대화
 function newConversation() {
   document.getElementById("question").value = "";
   document.getElementById("answer").textContent = "흠....... 🤔";
@@ -335,17 +329,40 @@ function newConversation() {
   document.getElementById("preview").style.display = "none";
 }
 
-// 대화 기록
-function goHistory() {
-  if (typeof showHistory === "function") {
-    showHistory();
+// 수정된 대화 기록 열기
+async function goHistory() {
+  const box = document.getElementById("history");
+
+  if (!box) {
+    alert("대화 기록 화면을 찾을 수 없어!");
+    return;
   }
 
-  document.getElementById("history-title")
-    .scrollIntoView({ behavior: "smooth" });
+  box.textContent = "📚 기록 불러오는 중...";
+
+  try {
+    if (typeof loadHistory === "function") {
+      historyLoadedFor = null;
+      await loadHistory();
+    }
+
+    if (typeof showHistory === "function") {
+      showHistory();
+    }
+
+    document.getElementById("history-title")
+      .scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+
+  } catch (error) {
+    console.error("기록 열기 오류:", error);
+    box.textContent =
+      "기록을 불러오지 못했어: " + error.message;
+  }
 }
 
-// 회원가입
 async function omeSignup() {
   const message = document.getElementById("auth-message");
 
@@ -382,7 +399,6 @@ async function omeSignup() {
   }
 }
 
-// 로그인
 async function omeLogin() {
   const message = document.getElementById("auth-message");
 
@@ -414,7 +430,6 @@ async function omeLogin() {
   }
 }
 
-// 로그아웃
 async function omeLogout() {
   const { error } = await omeDB.auth.signOut();
 
@@ -424,8 +439,6 @@ async function omeLogout() {
   updateAuth();
 }
 
-// 로그인 상태 확인
-// 로그인 상태 확인
 async function updateAuth() {
   const { data } = await omeDB.auth.getUser();
   const user = data.user;
@@ -448,7 +461,6 @@ omeDB.auth.onAuthStateChange(() => {
 
 updateAuth();
 
-// 숨겨진 버튼 위치 이동
 function moveSecretButton() {
   const button = document.getElementById("secretButton");
 
@@ -458,7 +470,6 @@ function moveSecretButton() {
 
 moveSecretButton();
 
-// 비밀번호 공개
 function revealSecretPassword() {
   const password =
     "OME-" + Math.random().toString(36).slice(2, 7).toUpperCase();
