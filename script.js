@@ -282,7 +282,7 @@ function playVIPGame(includeVIPGames = false) {
 
   if (game === "미로 탈출") {
     startMazeGame();
-    return "👹 지옥 난이도 미로 탈출 시작!";
+    return "💀 지옥 미로 탈출 시작!";
   }
 
   if (game === "우주 생존") {
@@ -339,9 +339,11 @@ function playVIPGame(includeVIPGames = false) {
 // ==============================
 
 function startMazeGame() {
-  const screen = createGameScreen("🧩 지옥 미로 탈출");
+  const screen = createGameScreen("💀 지옥 미로 탈출");
 
-  const SIZE = 13;
+  const SIZE = 17;
+  const LAST = SIZE - 2;
+
   const board = screen.querySelector("#omeGameBoard");
   const info = screen.querySelector("#omeGameInfo");
   const controls = screen.querySelector("#omeGameControls");
@@ -351,6 +353,7 @@ function startMazeGame() {
     () => Array(SIZE).fill(1)
   );
 
+  // 깊이 우선 탐색으로 복잡한 미로 생성
   function generateMaze() {
     const stack = [{ x: 1, y: 1 }];
     maze[1][1] = 0;
@@ -399,83 +402,84 @@ function startMazeGame() {
   generateMaze();
 
   let player = { x: 1, y: 1 };
-  const exit = { x: 11, y: 11 };
 
-  maze[11][11] = 0;
-  maze[10][11] = 0;
-  maze[11][10] = 0;
-  maze[9][11] = 0;
-  maze[9][10] = 0;
-  maze[9][9] = 0;
+  const exit = { x: LAST, y: LAST };
+  const bossPoint = { x: LAST - 2, y: LAST - 2 };
 
-  // 추가 통로 2개
-  let opened = 0;
-
-  while (opened < 2) {
-    const x = 1 + Math.floor(Math.random() * 11);
-    const y = 1 + Math.floor(Math.random() * 11);
-
-    if (maze[y][x] !== 1) continue;
-
-    const wallsAround = [
-      maze[y - 1]?.[x],
-      maze[y + 1]?.[x],
-      maze[y]?.[x - 1],
-      maze[y]?.[x + 1]
-    ].filter(value => value === 0).length;
-
-    if (wallsAround >= 2) {
-      maze[y][x] = 0;
-      opened++;
-    }
-  }
+  // 출구 주변 통로 확보
+  maze[LAST][LAST] = 0;
+  maze[LAST - 1][LAST] = 0;
+  maze[LAST][LAST - 1] = 0;
 
   const keys = [];
   const traps = [];
-  const fakeExit = { x: 1, y: 11 };
 
   function randomFloor(excluded = []) {
     let point;
-    let attempts = 0;
 
-    do {
+    for (let attempts = 0; attempts < 1000; attempts++) {
       point = {
-        x: 1 + Math.floor(Math.random() * 11),
-        y: 1 + Math.floor(Math.random() * 11)
+        x: 1 + Math.floor(Math.random() * (SIZE - 2)),
+        y: 1 + Math.floor(Math.random() * (SIZE - 2))
       };
-      attempts++;
-    } while (
-      attempts < 500 &&
-      (
-        maze[point.y][point.x] !== 0 ||
-        excluded.some(p => p.x === point.x && p.y === point.y)
-      )
-    );
 
-    return point;
+      if (
+        maze[point.y][point.x] === 0 &&
+        !excluded.some(p => p.x === point.x && p.y === point.y)
+      ) {
+        return point;
+      }
+    }
+
+    return { x: 3, y: 3 };
   }
 
   for (let i = 0; i < 3; i++) {
     keys.push(randomFloor([
-      player, exit, fakeExit, ...keys
+      player,
+      exit,
+      bossPoint,
+      ...keys
     ]));
   }
 
+  // 움직이는 해골 10마리
   for (let i = 0; i < 10; i++) {
     traps.push(randomFloor([
-      player, exit, fakeExit, ...keys, ...traps
+      player,
+      exit,
+      bossPoint,
+      ...keys,
+      ...traps
     ]));
   }
 
   let collected = 0;
   let health = 3;
-  let time = 90;
+  let time = 120;
   let bossHealth = 3;
   let bossActive = false;
   let finished = false;
   let invincible = false;
 
-  // 함정은 희미한 흔적만 남기고 움직임
+  function damage(message) {
+    if (invincible || finished) return;
+
+    health--;
+    invincible = true;
+
+    info.textContent = message + " ❤️ 체력 " + health;
+
+    setTimeout(() => {
+      invincible = false;
+    }, 850);
+
+    if (health <= 0) {
+      endGame(false, "체력이 모두 떨어졌어!");
+    }
+  }
+
+  // 해골들이 계속 움직임
   function moveTraps() {
     traps.forEach(trap => {
       const options = [
@@ -484,33 +488,30 @@ function startMazeGame() {
         { x: trap.x, y: trap.y + 1 },
         { x: trap.x, y: trap.y - 1 }
       ].filter(p =>
-        p.x > 0 && p.y > 0 &&
-        p.x < SIZE - 1 && p.y < SIZE - 1 &&
-        maze[p.y][p.x] === 0
+        p.x > 0 &&
+        p.y > 0 &&
+        p.x < SIZE - 1 &&
+        p.y < SIZE - 1 &&
+        maze[p.y][p.x] === 0 &&
+        !(p.x === exit.x && p.y === exit.y)
       );
 
-      if (options.length && Math.random() < 0.4) {
-        const next = options[Math.floor(Math.random() * options.length)];
+      if (options.length && Math.random() < 0.75) {
+        const next = options[
+          Math.floor(Math.random() * options.length)
+        ];
+
         trap.x = next.x;
         trap.y = next.y;
       }
     });
   }
 
-  function damage() {
-    if (invincible || finished) return;
-
-    health--;
-    invincible = true;
-
-    info.textContent = "💥 함정에 걸렸어! 체력 " + health;
-
-    setTimeout(() => {
-      invincible = false;
-    }, 900);
-
-    if (health <= 0) {
-      endGame(false, "함정에 쓰러졌어!");
+  function checkSkullCollision() {
+    if (traps.some(t =>
+      t.x === player.x && t.y === player.y
+    )) {
+      damage("💀 움직이는 해골에 닿았어!");
     }
   }
 
@@ -521,8 +522,11 @@ function startMazeGame() {
 
     grid.style.cssText = `
       display:grid;
-      grid-template-columns:repeat(13,min(6.5vw,29px));
+      grid-template-columns:repeat(${SIZE},min(5.2vw,27px));
       gap:2px;
+      background:#10172b;
+      padding:4px;
+      border-radius:8px;
     `;
 
     for (let y = 0; y < SIZE; y++) {
@@ -530,31 +534,36 @@ function startMazeGame() {
         const cell = document.createElement("div");
 
         cell.style.cssText = `
-          width:min(6.5vw,29px);
-          height:min(6.5vw,29px);
+          width:min(5.2vw,27px);
+          height:min(5.2vw,27px);
           display:flex;
           align-items:center;
           justify-content:center;
-          background:${maze[y][x] ? "#414a63" : "#d9e4f7"};
+          background:${maze[y][x] ? "#30394f" : "#d9e4f7"};
           border-radius:3px;
-          font-size:min(5vw,20px);
+          font-size:min(4.5vw,18px);
           box-sizing:border-box;
         `;
 
         if (player.x === x && player.y === y) {
           cell.textContent = "🧑";
-        } else if (keys.some(k => k.x === x && k.y === y && !k.used)) {
+        } else if (keys.some(k =>
+          k.x === x && k.y === y && !k.used
+        )) {
           cell.textContent = "🔑";
-        } else if (traps.some(t => t.x === x && t.y === y)) {
-          cell.textContent = "·";
-          cell.style.background = "#cbd8eb";
-          cell.style.color = "#aab8ce";
-        } else if (fakeExit.x === x && fakeExit.y === y) {
-          cell.textContent = "❌";
+        } else if (traps.some(t =>
+          t.x === x && t.y === y
+        )) {
+          cell.textContent = "💀";
+          cell.style.background = "#f3caca";
+        } else if (
+          bossActive &&
+          bossPoint.x === x &&
+          bossPoint.y === y
+        ) {
+          cell.textContent = "👹";
         } else if (exit.x === x && exit.y === y) {
           cell.textContent = "🚪";
-        } else if (bossActive && x === 9 && y === 9) {
-          cell.textContent = "👹";
         }
 
         grid.appendChild(cell);
@@ -564,7 +573,7 @@ function startMazeGame() {
     board.appendChild(grid);
 
     info.textContent =
-      "❤️ " + health +
+      "❤️ " + health + "/3" +
       " | 🔑 " + collected + "/3" +
       " | ⏱️ " + time + "초" +
       (bossActive ? " | 👹 보스 HP " + bossHealth : "");
@@ -592,13 +601,16 @@ function startMazeGame() {
     const ny = player.y + dy;
 
     if (
-      nx < 0 || ny < 0 ||
-      nx >= SIZE || ny >= SIZE ||
+      nx < 0 ||
+      ny < 0 ||
+      nx >= SIZE ||
+      ny >= SIZE ||
       maze[ny][nx] === 1
     ) return;
 
     player = { x: nx, y: ny };
 
+    // 열쇠 획득
     const key = keys.find(k =>
       k.x === nx && k.y === ny && !k.used
     );
@@ -608,30 +620,57 @@ function startMazeGame() {
       collected++;
     }
 
-    if (traps.some(t => t.x === nx && t.y === ny)) {
-      damage();
-    }
-
-    if (nx === fakeExit.x && ny === fakeExit.y) {
-      damage();
-      info.textContent = "❌ 가짜 출구였어!";
-    }
-
-    if (nx === 9 && ny === 9 && collected === 3) {
+    // 열쇠 3개를 모은 뒤 보스 지역에 진입
+    if (
+      collected === 3 &&
+      nx === bossPoint.x &&
+      ny === bossPoint.y
+    ) {
       bossActive = true;
     }
 
-    if (bossActive && nx === 9 && ny === 9) {
+    // 보스 공격
+    if (
+      bossActive &&
+      nx === bossPoint.x &&
+      ny === bossPoint.y
+    ) {
       bossHealth--;
 
       if (bossHealth <= 0) {
+        bossHealth = 0;
         bossActive = false;
-        info.textContent = "👹 보스 처치!";
+        info.textContent = "🎉 보스 처치!";
       } else {
-        info.textContent = "⚔️ 보스 공격 성공! 남은 체력 " + bossHealth;
+        info.textContent =
+          "⚔️ 보스 공격 성공! 남은 체력 " + bossHealth;
       }
     }
 
+    // 막다른 길 확인
+    const nearby = [
+      { x: nx + 1, y: ny },
+      { x: nx - 1, y: ny },
+      { x: nx, y: ny + 1 },
+      { x: nx, y: ny - 1 }
+    ].filter(p =>
+      p.x >= 0 &&
+      p.y >= 0 &&
+      p.x < SIZE &&
+      p.y < SIZE &&
+      maze[p.y][p.x] === 0
+    );
+
+    // 막다른 길에 들어간 경우에만 체력 감소
+    if (nearby.length <= 1) {
+      damage("⚠️ 막다른 길에 들어갔어!");
+    }
+
+    // 해골 이동 후 충돌 검사
+    moveTraps();
+    checkSkullCollision();
+
+    // 출구 확인
     if (nx === exit.x && ny === exit.y) {
       if (collected < 3) {
         info.textContent = "🔒 열쇠 3개가 필요해!";
@@ -639,27 +678,10 @@ function startMazeGame() {
         info.textContent = "👹 보스를 먼저 물리쳐!";
       } else {
         endGame(true, "지옥 미로를 탈출했어!");
+        return;
       }
     }
 
-    // 막다른 길에 들어가면 체력 1 감소
-    const nearby = [
-      { x: nx + 1, y: ny },
-      { x: nx - 1, y: ny },
-      { x: nx, y: ny + 1 },
-      { x: nx, y: ny - 1 }
-    ].filter(p =>
-      p.x >= 0 && p.y >= 0 &&
-      p.x < SIZE && p.y < SIZE &&
-      maze[p.y][p.x] === 0
-    );
-
-    if (nearby.length <= 1) {
-      damage();
-      info.textContent = "⚠️ 막다른 길! 체력 " + health;
-    }
-
-    moveTraps();
     draw();
   }
 
@@ -704,6 +726,7 @@ function startMazeGame() {
     }
 
     moveTraps();
+    checkSkullCollision();
     draw();
   }, 1000);
 
@@ -844,7 +867,6 @@ function startSpaceGame() {
     draw();
   }
 
-  // 과녁을 소모해 미사일 발사
   function fireMissile() {
     if (finished) return;
 
@@ -946,10 +968,10 @@ function startSpaceGame() {
 
     const difficulty = 1 + Math.floor(time / 60);
 
-    // 보스는 45초부터 등장
-    if (time >= nextBossAt && !bossActive && !bossDefeated) {
+    // 45초마다 보스 등장
+    if (time >= nextBossAt && !bossActive) {
       spawnBoss();
-      nextBossAt += 60;
+      nextBossAt += 45;
     }
 
     // 일반 운석 생성
@@ -968,22 +990,19 @@ function startSpaceGame() {
       });
     }
 
-    // 운석 이동
     rocks.forEach(rock => {
       rock.y++;
     });
 
-    // 과녁 이동
     targets.forEach(target => {
       target.y++;
     });
 
-    // 플레이어 미사일 이동
     shots.forEach(shot => {
       shot.y--;
     });
 
-    // 보스 공격: 이전보다 느리게 공격
+    // 보스 공격
     if (bossActive) {
       bossAttackCount++;
 
@@ -1003,11 +1022,13 @@ function startSpaceGame() {
 
       if (bossShots.length > 0) {
         bossHealth -= bossShots.length;
+
         shots = shots.filter(shot =>
           !(shot.x === 3 && shot.y <= 0)
         );
 
-        info.textContent = "💥 보스 명중! 남은 체력 " + Math.max(0, bossHealth);
+        info.textContent =
+          "💥 보스 명중! 남은 체력 " + Math.max(0, bossHealth);
 
         if (bossHealth <= 0) {
           bossHealth = 0;
@@ -1033,7 +1054,7 @@ function startSpaceGame() {
         "🎯 과녁 획득! 미사일 +" + collectedTargets.length;
     }
 
-    // 우주선과 운석 충돌
+    // 운석 충돌
     const hitRocks = rocks.filter(rock =>
       rock.y >= rows - 1 && rock.x === ship
     );
@@ -1046,12 +1067,10 @@ function startSpaceGame() {
       if (hitPlayer()) return;
     }
 
-    // 화면 밖 물체 제거
     rocks = rocks.filter(rock => rock.y < rows);
     targets = targets.filter(target => target.y < rows);
     shots = shots.filter(shot => shot.y >= 0);
 
-    // 180초 생존하고 보스까지 격파하면 승리
     if (time >= 180 && bossDefeated && !bossActive) {
       endGame(true);
       return;
