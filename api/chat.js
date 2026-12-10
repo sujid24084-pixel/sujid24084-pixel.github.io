@@ -59,8 +59,14 @@ module.exports = async (req, res) => {
     }
 
     const reply = data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("") || "답변이 없습니다.";
+  ?.map(part => part.text || "")
+  .join("");
+
+if (!reply) {
+  return res.status(500).json({
+    error: JSON.stringify(data)
+  });
+}
 
     return res.status(200).json({ reply });
 
