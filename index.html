@@ -183,7 +183,9 @@ textarea {
 
   <aside class="sidebar" id="sidebar">
 
-    <div class="brand">😆오메</div>
+<div class="brand">
+  😆오메 <span id="vipBadge" style="display:none;">👑 VIP</span>
+</div>
 
     <button onclick="newConversation()">＋ 새 대화</button>
 
@@ -423,14 +425,21 @@ async function omeLogout() {
 }
 
 // 로그인 상태 확인
+// 로그인 상태 확인
 async function updateAuth() {
   const { data } = await omeDB.auth.getUser();
-  const loggedIn = !!data.user;
+  const user = data.user;
+  const loggedIn = !!user;
 
   const secretButton =
     document.getElementById("secretButton");
 
   secretButton.style.display = loggedIn ? "block" : "none";
+
+  const vipEmail = await usernameToEmail("ome083");
+
+  document.getElementById("vipBadge").style.display =
+    user && user.email === vipEmail ? "inline" : "none";
 }
 
 omeDB.auth.onAuthStateChange(() => {
