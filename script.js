@@ -5,6 +5,27 @@ let history = [];
 let historyLoadedFor = null;
 let isAsking = false;
 
+let conversations = [];
+let currentConversationId = null;
+
+const LEGACY_CONVERSATION_ID =
+  "00000000-0000-4000-8000-000000000001";
+
+// ==============================
+// 공통 유틸리티
+// ==============================
+
+function createConversationId() {
+  if (window.crypto && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === "x" ? r : (r & 3 | 8)).toString(16);
+  });
+}
+
 // ==============================
 // 로그인 및 VIP
 // ==============================
@@ -53,7 +74,7 @@ async function updateVIPStyle() {
 }
 
 // ==============================
-// 채팅 기록
+// 대화방 및 채팅 기록
 // ==============================
 
 async function loadHistory() {
@@ -61,12 +82,13 @@ async function loadHistory() {
 
   if (!user) {
     history = [];
+    conversations = [];
+    currentConversationId = null;
     historyLoadedFor = null;
     showHistory();
+    renderConversationList();
     return;
   }
-
-  if (historyLoadedFor === user.id) return;
 
   const { data, error } = await window.omeDB
     .from("chat_history")
@@ -79,14 +101,56 @@ async function loadHistory() {
     return;
   }
 
-  history = (data || []).map(item => ({
-    question: item.question,
-    reply: item.reply,
-    date: new Date(item.created_at).toLocaleString("ko-KR")
+  const groups = new Map();
+
+  (data || []).forEach(item => {
+    const id = item.conversation_id;
+
+    if (!id) return;
+
+    if (!groups.has(id)) {
+      groups.set(id, []);
+    }
+
+    groups.get(id).push({
+      question: item.question,
+      reply: item.reply,
+      date: new Date(item.created_at).toLocaleString("ko-KR"),
+      createdAt: item.created_at
+    });
+  });
+
+  conversations = Array.from(groups.entries()).map(([id, messages]) => ({
+    id,
+    messages,
+    title: id === LEGACY_CONVERSATION_ID
+      ? "이전 대화"
+      : (messages[0]?.question || "새 대화").slice(0, 26),
+    updatedAt: messages[messages.length - 1]?.createdAt || ""
   }));
 
+  conversations.sort((a, b) =>
+    new Date(b.updatedAt) - new Date(a.updatedAt)
+  );
+
+  const current = conversations.find(
+    item => item.id === currentConversationId
+  );
+
+  if (!current && conversations.length > 0) {
+    currentConversationId = conversations[0].id;
+  }
+
+  const selected = conversations.find(
+    item => item.id === currentConversationId
+  );
+
+  history = selected ? [...selected.messages] : [];
+
   historyLoadedFor = user.id;
+
   showHistory();
+  renderConversationList();
 }
 
 function showHistory() {
@@ -96,7 +160,7 @@ function showHistory() {
   box.innerHTML = "";
 
   if (history.length === 0) {
-    box.textContent = "아직 기록이 없습니다.";
+    box.textContent = "이 대화에는 아직 기록이 없어.";
     return;
   }
 
@@ -111,24 +175,101 @@ function showHistory() {
     question.textContent = "나: " + item.question;
 
     const reply = document.createElement("p");
-    reply.textContent = "오메: " + item.reply;
+    reply.textContent = "😆오메: " + item.reply;
 
-    const button = document.createElement("button");
-    button.textContent = "💬 다시 보기";
-
-    button.onclick = async () => {
-      document.getElementById("question").value = item.question;
-      document.getElementById("answer").textContent = item.reply;
-      await updateVIPStyle();
-    };
-
-    div.append(date, question, reply, button);
+    div.append(date, question, reply);
     box.appendChild(div);
   });
 }
 
+function renderConversationList() {
+  const box = document.getElementById("conversation-list");
+  if (!box) return;
+
+  box.innerHTML = "";
+
+  if (conversations.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "아직 대화가 없어!";
+    empty.style.fontSize = "13px";
+    box.appendChild(empty);
+    return;
+  }
+
+  conversations.forEach(conversation => {
+    const button = document.createElement("button");
+
+    button.className =
+      "conversation-button" +
+      (conversation.id === currentConversationId ? " active" : "");
+
+    button.textContent = "💬 " + conversation.title;
+    button.title = conversation.title;
+    button.onclick = () => openConversation(conversation.id);
+
+    box.appendChild(button);
+  });
+}
+
+async function openConversation(id) {
+  const conversation = conversations.find(item => item.id === id);
+  if (!conversation) return;
+
+  currentConversationId = id;
+  history = [...conversation.messages];
+
+  showHistory();
+  renderConversationList();
+
+  const answer = document.getElementById("answer");
+
+  if (answer) {
+    answer.textContent = history.length
+      ? history[history.length - 1].reply
+      : "새 대화야! 무엇이든 물어봐!";
+  }
+
+  const question = document.getElementById("question");
+  if (question) question.value = "";
+
+  const photo = document.getElementById("photo");
+  if (photo) photo.value = "";
+
+  const preview = document.getElementById("preview");
+
+  if (preview) {
+    preview.style.display = "none";
+    preview.removeAttribute("src");
+  }
+
+  await updateVIPStyle();
+}
+
+function createNewConversation() {
+  currentConversationId = createConversationId();
+  history = [];
+
+  const question = document.getElementById("question");
+  const answer = document.getElementById("answer");
+  const photo = document.getElementById("photo");
+  const preview = document.getElementById("preview");
+
+  if (question) question.value = "";
+  if (answer) answer.textContent = "새 대화야! 무엇이든 물어봐!";
+  if (photo) photo.value = "";
+
+  if (preview) {
+    preview.style.display = "none";
+    preview.removeAttribute("src");
+  }
+
+  showHistory();
+  renderConversationList();
+  updateVIPStyle();
+}
+
 async function clearHistory() {
-  if (!confirm("내 대화 기록을 모두 삭제할까요?")) return;
+  if (!confirm("내 대화 기록을 모두 삭제할까?")) return;
 
   const user = await getCurrentUser();
 
@@ -148,17 +289,32 @@ async function clearHistory() {
   }
 
   history = [];
+  conversations = [];
+  currentConversationId = null;
+  historyLoadedFor = null;
+
   showHistory();
+  renderConversationList();
+
+  const answer = document.getElementById("answer");
+  if (answer) answer.textContent = "기록을 삭제했어!";
+
+  alert("대화 기록을 모두 삭제했어!");
 }
 
 async function saveHistory(question, reply) {
   const user = await getCurrentUser();
   if (!user) return;
 
+  if (!currentConversationId) {
+    currentConversationId = createConversationId();
+  }
+
   const { error } = await window.omeDB
     .from("chat_history")
     .insert({
       user_id: user.id,
+      conversation_id: currentConversationId,
       question,
       reply
     });
@@ -353,16 +509,12 @@ function startMazeGame() {
     () => Array(SIZE).fill(1)
   );
 
-  // 깊이 우선 탐색으로 복잡한 미로 생성
   function generateMaze() {
     const stack = [{ x: 1, y: 1 }];
     maze[1][1] = 0;
 
     const directions = [
-      [0, -2],
-      [0, 2],
-      [-2, 0],
-      [2, 0]
+      [0, -2], [0, 2], [-2, 0], [2, 0]
     ];
 
     while (stack.length) {
@@ -372,8 +524,7 @@ function startMazeGame() {
         .map(([dx, dy]) => ({
           x: current.x + dx,
           y: current.y + dy,
-          dx,
-          dy
+          dx, dy
         }))
         .filter(p =>
           p.x > 0 &&
@@ -406,7 +557,6 @@ function startMazeGame() {
   const exit = { x: LAST, y: LAST };
   const bossPoint = { x: LAST - 2, y: LAST - 2 };
 
-  // 출구 주변 통로 확보
   maze[LAST][LAST] = 0;
   maze[LAST - 1][LAST] = 0;
   maze[LAST][LAST - 1] = 0;
@@ -415,10 +565,8 @@ function startMazeGame() {
   const traps = [];
 
   function randomFloor(excluded = []) {
-    let point;
-
     for (let attempts = 0; attempts < 1000; attempts++) {
-      point = {
+      const point = {
         x: 1 + Math.floor(Math.random() * (SIZE - 2)),
         y: 1 + Math.floor(Math.random() * (SIZE - 2))
       };
@@ -435,23 +583,11 @@ function startMazeGame() {
   }
 
   for (let i = 0; i < 3; i++) {
-    keys.push(randomFloor([
-      player,
-      exit,
-      bossPoint,
-      ...keys
-    ]));
+    keys.push(randomFloor([player, exit, bossPoint, ...keys]));
   }
 
-  // 움직이는 해골 10마리
   for (let i = 0; i < 10; i++) {
-    traps.push(randomFloor([
-      player,
-      exit,
-      bossPoint,
-      ...keys,
-      ...traps
-    ]));
+    traps.push(randomFloor([player, exit, bossPoint, ...keys, ...traps]));
   }
 
   let collected = 0;
@@ -479,7 +615,6 @@ function startMazeGame() {
     }
   }
 
-  // 해골들이 계속 움직임
   function moveTraps() {
     traps.forEach(trap => {
       const options = [
@@ -497,10 +632,7 @@ function startMazeGame() {
       );
 
       if (options.length && Math.random() < 0.75) {
-        const next = options[
-          Math.floor(Math.random() * options.length)
-        ];
-
+        const next = options[Math.floor(Math.random() * options.length)];
         trap.x = next.x;
         trap.y = next.y;
       }
@@ -508,9 +640,7 @@ function startMazeGame() {
   }
 
   function checkSkullCollision() {
-    if (traps.some(t =>
-      t.x === player.x && t.y === player.y
-    )) {
+    if (traps.some(t => t.x === player.x && t.y === player.y)) {
       damage("💀 움직이는 해골에 닿았어!");
     }
   }
@@ -547,20 +677,12 @@ function startMazeGame() {
 
         if (player.x === x && player.y === y) {
           cell.textContent = "🧑";
-        } else if (keys.some(k =>
-          k.x === x && k.y === y && !k.used
-        )) {
+        } else if (keys.some(k => k.x === x && k.y === y && !k.used)) {
           cell.textContent = "🔑";
-        } else if (traps.some(t =>
-          t.x === x && t.y === y
-        )) {
+        } else if (traps.some(t => t.x === x && t.y === y)) {
           cell.textContent = "💀";
           cell.style.background = "#f3caca";
-        } else if (
-          bossActive &&
-          bossPoint.x === x &&
-          bossPoint.y === y
-        ) {
+        } else if (bossActive && bossPoint.x === x && bossPoint.y === y) {
           cell.textContent = "👹";
         } else if (exit.x === x && exit.y === y) {
           cell.textContent = "🚪";
@@ -588,10 +710,7 @@ function startMazeGame() {
       ? "🏆 " + message
       : "💀 " + message;
 
-    alert(
-      (won ? "🏆 미로 클리어!" : "💀 게임 오버!") +
-      "\n" + message
-    );
+    alert((won ? "🏆 미로 클리어!" : "💀 게임 오버!") + "\n" + message);
   }
 
   function move(dx, dy) {
@@ -601,16 +720,13 @@ function startMazeGame() {
     const ny = player.y + dy;
 
     if (
-      nx < 0 ||
-      ny < 0 ||
-      nx >= SIZE ||
-      ny >= SIZE ||
+      nx < 0 || ny < 0 ||
+      nx >= SIZE || ny >= SIZE ||
       maze[ny][nx] === 1
     ) return;
 
     player = { x: nx, y: ny };
 
-    // 열쇠 획득
     const key = keys.find(k =>
       k.x === nx && k.y === ny && !k.used
     );
@@ -620,7 +736,6 @@ function startMazeGame() {
       collected++;
     }
 
-    // 열쇠 3개를 모은 뒤 보스 지역에 진입
     if (
       collected === 3 &&
       nx === bossPoint.x &&
@@ -629,12 +744,7 @@ function startMazeGame() {
       bossActive = true;
     }
 
-    // 보스 공격
-    if (
-      bossActive &&
-      nx === bossPoint.x &&
-      ny === bossPoint.y
-    ) {
+    if (bossActive && nx === bossPoint.x && ny === bossPoint.y) {
       bossHealth--;
 
       if (bossHealth <= 0) {
@@ -642,12 +752,10 @@ function startMazeGame() {
         bossActive = false;
         info.textContent = "🎉 보스 처치!";
       } else {
-        info.textContent =
-          "⚔️ 보스 공격 성공! 남은 체력 " + bossHealth;
+        info.textContent = "⚔️ 보스 공격 성공! 남은 체력 " + bossHealth;
       }
     }
 
-    // 막다른 길 확인
     const nearby = [
       { x: nx + 1, y: ny },
       { x: nx - 1, y: ny },
@@ -661,16 +769,13 @@ function startMazeGame() {
       maze[p.y][p.x] === 0
     );
 
-    // 막다른 길에 들어간 경우에만 체력 감소
     if (nearby.length <= 1) {
       damage("⚠️ 막다른 길에 들어갔어!");
     }
 
-    // 해골 이동 후 충돌 검사
     moveTraps();
     checkSkullCollision();
 
-    // 출구 확인
     if (nx === exit.x && ny === exit.y) {
       if (collected < 3) {
         info.textContent = "🔒 열쇠 3개가 필요해!";
@@ -853,14 +958,12 @@ function startSpaceGame() {
 
   function moveShip(direction) {
     if (finished) return;
-
     ship = Math.max(0, Math.min(lanes - 1, ship + direction));
     draw();
   }
 
   function useShield() {
     if (finished || shield <= 0) return;
-
     shield--;
     rocks = [];
     info.textContent = "🛡️ 보호막 발동!";
@@ -876,11 +979,7 @@ function startSpaceGame() {
     }
 
     missileCount--;
-
-    shots.push({
-      x: ship,
-      y: rows - 2
-    });
+    shots.push({ x: ship, y: rows - 2 });
 
     info.textContent = "🚀 미사일 발사!";
     draw();
@@ -896,12 +995,7 @@ function startSpaceGame() {
   actionRow.style.gap = "7px";
   controls.appendChild(actionRow);
 
-  const fireButton = addGameButton(
-    actionRow,
-    "🚀 발사",
-    fireMissile
-  );
-
+  const fireButton = addGameButton(actionRow, "🚀 발사", fireMissile);
   fireButton.style.background = "#c54b36";
 
   addGameButton(actionRow, "🛡️ 보호막", useShield);
@@ -935,9 +1029,7 @@ function startSpaceGame() {
     bossHealth = 5;
     bossAttackCount = 0;
     rocks = [];
-
-    info.textContent =
-      "👾 보스 등장! 과녁을 모아서 미사일로 공격해!";
+    info.textContent = "👾 보스 등장! 과녁을 모아서 미사일로 공격해!";
   }
 
   function hitPlayer() {
@@ -968,13 +1060,11 @@ function startSpaceGame() {
 
     const difficulty = 1 + Math.floor(time / 60);
 
-    // 45초마다 보스 등장
     if (time >= nextBossAt && !bossActive) {
       spawnBoss();
       nextBossAt += 45;
     }
 
-    // 일반 운석 생성
     if (Math.random() < Math.min(0.55, 0.22 + difficulty * 0.035)) {
       rocks.push({
         x: Math.floor(Math.random() * lanes),
@@ -982,7 +1072,6 @@ function startSpaceGame() {
       });
     }
 
-    // 과녁 아이템 생성
     if (Math.random() < 0.24) {
       targets.push({
         x: Math.floor(Math.random() * lanes),
@@ -990,19 +1079,10 @@ function startSpaceGame() {
       });
     }
 
-    rocks.forEach(rock => {
-      rock.y++;
-    });
+    rocks.forEach(rock => rock.y++);
+    targets.forEach(target => target.y++);
+    shots.forEach(shot => shot.y--);
 
-    targets.forEach(target => {
-      target.y++;
-    });
-
-    shots.forEach(shot => {
-      shot.y--;
-    });
-
-    // 보스 공격
     if (bossActive) {
       bossAttackCount++;
 
@@ -1014,7 +1094,6 @@ function startSpaceGame() {
       }
     }
 
-    // 미사일과 보스 충돌
     if (bossActive) {
       const bossShots = shots.filter(shot =>
         shot.x === 3 && shot.y <= 0
@@ -1035,13 +1114,11 @@ function startSpaceGame() {
           bossActive = false;
           bossDefeated = true;
           score += 100;
-
           info.textContent = "🎉 보스 격파! 보너스 100점!";
         }
       }
     }
 
-    // 과녁 획득
     const collectedTargets = targets.filter(target =>
       target.y >= rows - 1 && target.x === ship
     );
@@ -1049,12 +1126,9 @@ function startSpaceGame() {
     if (collectedTargets.length > 0) {
       missileCount += collectedTargets.length;
       score += collectedTargets.length * 5;
-
-      info.textContent =
-        "🎯 과녁 획득! 미사일 +" + collectedTargets.length;
+      info.textContent = "🎯 과녁 획득! 미사일 +" + collectedTargets.length;
     }
 
-    // 운석 충돌
     const hitRocks = rocks.filter(rock =>
       rock.y >= rows - 1 && rock.x === ship
     );
@@ -1206,6 +1280,10 @@ async function askAI() {
     }
   }
 
+  if (!currentConversationId) {
+    currentConversationId = createConversationId();
+  }
+
   isAsking = true;
   answer.textContent = "흠....... 🤔";
 
@@ -1300,6 +1378,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (window.omeDB) {
     window.omeDB.auth.onAuthStateChange(async () => {
       historyLoadedFor = null;
+      currentConversationId = null;
+
       await loadHistory();
       await updateVIPStyle();
     });
