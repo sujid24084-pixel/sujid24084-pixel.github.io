@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { message, image } = req.body || {};
+    const { message, image, history = [] } = req.body || {};
 
     if (!message && !image) {
       return res.status(400).json({
@@ -23,9 +23,35 @@ module.exports = async (req, res) => {
       });
     }
 
+    // 이전 대화 최대 15개 불러오기
+    const contents = [];
+
+    const previousHistory = Array.isArray(history)
+      ? history.slice(-15)
+      : [];
+
+    for (const item of previousHistory) {
+      if (item.question) {
+        contents.push({
+          role: "user",
+          parts: [{ text: String(item.question) }]
+        });
+      }
+
+      if (item.reply) {
+        contents.push({
+          role: "model",
+          parts: [{ text: String(item.reply) }]
+        });
+      }
+    }
+
+    // 현재 질문 추가
     const parts = [];
 
-    if (message) parts.push({ text: message });
+    if (message) {
+      parts.push({ text: message });
+    }
 
     if (image) {
       parts.push({
@@ -36,6 +62,11 @@ module.exports = async (req, res) => {
       });
     }
 
+    contents.push({
+      role: "user",
+      parts
+    });
+
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
@@ -45,7 +76,7 @@ module.exports = async (req, res) => {
           "x-goog-api-key": process.env.GEMINI_API_KEY
         },
         body: JSON.stringify({
-          contents: [{ parts }]
+          contents
         })
       }
     );
@@ -59,14 +90,14 @@ module.exports = async (req, res) => {
     }
 
     const reply = data.candidates?.[0]?.content?.parts
-  ?.map(part => part.text || "")
-  .join("");
+      ?.map(part => part.text || "")
+      .join("");
 
-if (!reply) {
-  return res.status(500).json({
-    error: JSON.stringify(data)
-  });
-}
+    if (!reply) {
+      return res.status(500).json({
+        error: JSON.stringify(data)
+      });
+    }
 
     return res.status(200).json({ reply });
 
