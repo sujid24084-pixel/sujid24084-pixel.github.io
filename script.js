@@ -5,7 +5,10 @@ let history = [];
 let historyLoadedFor = null;
 let isAsking = false;
 
-// 로그인 사용자 확인
+// ==============================
+// 로그인 및 VIP
+// ==============================
+
 async function getCurrentUser() {
   if (!window.omeDB) return null;
 
@@ -15,7 +18,6 @@ async function getCurrentUser() {
   return data.user;
 }
 
-// VIP 계정 확인
 async function isVIPUser() {
   const user = await getCurrentUser();
 
@@ -27,7 +29,6 @@ async function isVIPUser() {
   return user.email === vipEmail;
 }
 
-// VIP 말풍선 효과
 async function updateVIPStyle() {
   const answer = document.getElementById("answer");
   if (!answer) return;
@@ -51,7 +52,10 @@ async function updateVIPStyle() {
   }
 }
 
-// 기록 불러오기
+// ==============================
+// 채팅 기록
+// ==============================
+
 async function loadHistory() {
   const user = await getCurrentUser();
 
@@ -85,18 +89,6 @@ async function loadHistory() {
   showHistory();
 }
 
-// 사진 미리보기
-function previewImage() {
-  const file = document.getElementById("photo")?.files?.[0];
-  const preview = document.getElementById("preview");
-
-  if (!file || !preview) return;
-
-  preview.src = URL.createObjectURL(file);
-  preview.style.display = "block";
-}
-
-// 기록 화면
 function showHistory() {
   const box = document.getElementById("history");
   if (!box) return;
@@ -135,7 +127,6 @@ function showHistory() {
   });
 }
 
-// 기록 삭제
 async function clearHistory() {
   if (!confirm("내 대화 기록을 모두 삭제할까요?")) return;
 
@@ -160,10 +151,8 @@ async function clearHistory() {
   showHistory();
 }
 
-// 기록 저장
 async function saveHistory(question, reply) {
   const user = await getCurrentUser();
-
   if (!user) return;
 
   const { error } = await window.omeDB
@@ -184,8 +173,96 @@ async function saveHistory(question, reply) {
   await loadHistory();
 }
 
+// ==============================
+// 사진 미리보기
+// ==============================
+
+function previewImage() {
+  const file = document.getElementById("photo")?.files?.[0];
+  const preview = document.getElementById("preview");
+
+  if (!file || !preview) return;
+
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = "block";
+}
+
+// ==============================
+// 게임 공통 화면
+// ==============================
+
+function createGameScreen(title) {
+  document.getElementById("omeGameScreen")?.remove();
+
+  const screen = document.createElement("div");
+  screen.id = "omeGameScreen";
+
+  screen.style.cssText = `
+    position:fixed;
+    inset:0;
+    z-index:99999;
+    background:#090d20;
+    color:white;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:12px;
+    font-family:Arial,sans-serif;
+    overflow:auto;
+    box-sizing:border-box;
+  `;
+
+  screen.innerHTML = `
+    <h2 style="color:#ff6464;margin:5px">${title}</h2>
+    <div id="omeGameInfo"
+      style="text-align:center;margin:8px;font-size:16px"></div>
+    <div id="omeGameBoard" style="margin:8px auto"></div>
+    <div id="omeGameControls"
+      style="display:flex;flex-direction:column;align-items:center;gap:7px"></div>
+    <button id="omeGameClose"
+      style="margin-top:14px;padding:12px 25px;border:0;border-radius:12px;background:#555;color:white;font-size:16px">
+      게임 나가기
+    </button>
+  `;
+
+  document.body.appendChild(screen);
+  screen._cleanup = null;
+
+  screen.querySelector("#omeGameClose").onclick = () => {
+    if (screen._cleanup) screen._cleanup();
+    screen.remove();
+  };
+
+  return screen;
+}
+
+function addGameButton(container, label, action) {
+  const button = document.createElement("button");
+  button.textContent = label;
+
+  button.style.cssText = `
+    min-width:58px;
+    min-height:45px;
+    padding:8px;
+    border:0;
+    border-radius:10px;
+    background:#5948b8;
+    color:white;
+    font-size:21px;
+    font-weight:bold;
+    touch-action:manipulation;
+  `;
+
+  button.onclick = action;
+  container.appendChild(button);
+  return button;
+}
+
+// ==============================
 // 랜덤 미니게임
-// VIP 게임은 includeVIPGames가 true일 때만 등장
+// ==============================
+
 function playVIPGame(includeVIPGames = false) {
   const games = [
     "숫자 맞히기",
@@ -203,32 +280,27 @@ function playVIPGame(includeVIPGames = false) {
 
   sessionStorage.setItem("omeLastGame", game);
 
-  // 실제 조작형 VIP 게임
   if (game === "미로 탈출") {
     startMazeGame();
-    return "🧩 VIP 미로 탈출 게임을 시작했어!";
+    return "👹 지옥 난이도 미로 탈출 시작!";
   }
 
   if (game === "우주 생존") {
     startSpaceGame();
-    return "🚀 VIP 우주 생존 게임을 시작했어!";
+    return "🚀 지옥 난이도 우주 생존 시작!";
   }
 
   let result = "";
 
-  // 숫자 맞히기
   if (game === "숫자 맞히기") {
     const number = Math.floor(Math.random() * 10) + 1;
     const guess = prompt("🎮 1~10 중 숫자를 맞혀 봐!");
 
-    result = guess === null
-      ? "게임 취소!"
-      : Number(guess) === number
-        ? "정답!! 🎉"
-        : "아쉽다! 정답은 " + number + "이야!";
+    result = guess === null ? "게임 취소!" :
+      Number(guess) === number ? "정답!! 🎉" :
+      "아쉽다! 정답은 " + number + "이야!";
   }
 
-  // 가위바위보
   if (game === "가위바위보") {
     const list = ["가위", "바위", "보"];
     const computer = list[Math.floor(Math.random() * 3)];
@@ -236,141 +308,193 @@ function playVIPGame(includeVIPGames = false) {
 
     if (player === null) {
       result = "게임 취소!";
+    } else if (player === computer) {
+      result = "오메는 " + computer + "! 비겼어!";
+    } else if (
+      (player === "가위" && computer === "보") ||
+      (player === "바위" && computer === "가위") ||
+      (player === "보" && computer === "바위")
+    ) {
+      result = "오메는 " + computer + "! 네가 이겼어! 🎉";
     } else {
-      result = "오메는 " + computer + "!";
-
-      if (player === computer) {
-        result += " 비겼어!";
-      } else if (
-        (player === "가위" && computer === "보") ||
-        (player === "바위" && computer === "가위") ||
-        (player === "보" && computer === "바위")
-      ) {
-        result += " 네가 이겼어! 🎉";
-      } else {
-        result += " 오메가 이겼어!";
-      }
+      result = "오메는 " + computer + "! 오메가 이겼어!";
     }
   }
 
-  // 수학 퀴즈
   if (game === "수학 퀴즈") {
     const a = Math.floor(Math.random() * 10) + 1;
     const b = Math.floor(Math.random() * 10) + 1;
     const answer = prompt(a + " + " + b + " = ?");
 
-    result = answer === null
-      ? "게임 취소!"
-      : Number(answer) === a + b
-        ? "정답!! 천재인데?! 🎉"
-        : "아쉽다! 정답은 " + (a + b) + "이야!";
+    result = answer === null ? "게임 취소!" :
+      Number(answer) === a + b ? "정답!! 천재인데?! 🎉" :
+      "아쉽다! 정답은 " + (a + b) + "이야!";
   }
 
   return "🎮 " + game + "\n\n" + result;
 }
 
-// 게임 화면 생성
-function createGameScreen(title) {
-  document.getElementById("omeGameScreen")?.remove();
+// ==============================
+// 지옥 미로 탈출
+// ==============================
 
-  const screen = document.createElement("div");
-  screen.id = "omeGameScreen";
-
-  screen.style.cssText = `
-    position:fixed;
-    inset:0;
-    z-index:99999;
-    background:#10152b;
-    color:white;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    padding:16px;
-    font-family:Arial,sans-serif;
-    overflow:auto;
-    box-sizing:border-box;
-  `;
-
-  screen.innerHTML = `
-    <h2 style="margin:8px">${title}</h2>
-    <div id="omeGameInfo"
-      style="margin:10px;text-align:center;font-size:17px">
-      게임 시작!
-    </div>
-    <div id="omeGameBoard"
-      style="margin:10px auto;max-width:95vw"></div>
-    <div id="omeGameControls"
-      style="display:flex;flex-direction:column;align-items:center;gap:8px">
-    </div>
-    <button id="omeGameClose"
-      style="margin-top:18px;padding:12px 24px;border:0;border-radius:12px;background:#555;color:white;font-size:16px">
-      게임 나가기
-    </button>
-  `;
-
-  document.body.appendChild(screen);
-
-  screen._cleanup = null;
-
-  document.getElementById("omeGameClose").onclick = () => {
-    if (typeof screen._cleanup === "function") {
-      screen._cleanup();
-    }
-    screen.remove();
-  };
-
-  return screen;
-}
-
-// 게임 조작 버튼
-function addGameButton(container, label, action) {
-  const button = document.createElement("button");
-  button.textContent = label;
-
-  button.style.cssText = `
-    min-width:65px;
-    min-height:48px;
-    border:0;
-    border-radius:12px;
-    background:#5948b8;
-    color:white;
-    font-size:22px;
-    font-weight:bold;
-    cursor:pointer;
-    touch-action:manipulation;
-  `;
-
-  button.onclick = action;
-  container.appendChild(button);
-
-  return button;
-}
-
-// VIP 미로 탈출
 function startMazeGame() {
-  const screen = createGameScreen("🧩 VIP 미로 탈출");
+  const screen = createGameScreen("🧩 지옥 미로 탈출");
 
-  const map = [
-    [1,1,1,1,1,1,1],
-    [1,0,0,0,0,0,1],
-    [1,0,1,1,1,0,1],
-    [1,0,0,0,1,0,1],
-    [1,1,1,0,1,0,1],
-    [1,0,0,0,0,0,1],
-    [1,1,1,1,1,1,1]
-  ];
-
-  let player = { x:1, y:1 };
-  let hasKey = false;
-  let finished = false;
-
-  const key = { x:5, y:1 };
-  const exit = { x:5, y:5 };
-
+  const SIZE = 13;
   const board = screen.querySelector("#omeGameBoard");
   const info = screen.querySelector("#omeGameInfo");
   const controls = screen.querySelector("#omeGameControls");
+
+  const maze = Array.from(
+    { length: SIZE },
+    () => Array(SIZE).fill(1)
+  );
+
+  // 길 만들기: DFS 미로 생성
+  function generateMaze() {
+    const stack = [{ x: 1, y: 1 }];
+    maze[1][1] = 0;
+
+    const directions = [
+      [0, -2],
+      [0, 2],
+      [-2, 0],
+      [2, 0]
+    ];
+
+    while (stack.length) {
+      const current = stack[stack.length - 1];
+
+      const possible = directions
+        .map(([dx, dy]) => ({
+          x: current.x + dx,
+          y: current.y + dy,
+          dx,
+          dy
+        }))
+        .filter(p =>
+          p.x > 0 &&
+          p.y > 0 &&
+          p.x < SIZE - 1 &&
+          p.y < SIZE - 1 &&
+          maze[p.y][p.x] === 1
+        );
+
+      if (!possible.length) {
+        stack.pop();
+        continue;
+      }
+
+      const next = possible[
+        Math.floor(Math.random() * possible.length)
+      ];
+
+      maze[current.y + next.dy / 2][current.x + next.dx / 2] = 0;
+      maze[next.y][next.x] = 0;
+
+      stack.push({ x: next.x, y: next.y });
+    }
+  }
+
+  generateMaze();
+
+  let player = { x: 1, y: 1 };
+  const exit = { x: 11, y: 11 };
+
+  // 출구 주변 통로 확보
+  maze[11][11] = 0;
+  maze[10][11] = 0;
+  maze[11][10] = 0;
+
+  // 보스방 연결
+  maze[9][11] = 0;
+  maze[9][10] = 0;
+  maze[9][9] = 0;
+
+  const keys = [];
+  const traps = [];
+  const fakeExit = { x: 1, y: 11 };
+
+  function randomFloor(excluded = []) {
+    let point;
+    let attempts = 0;
+
+    do {
+      point = {
+        x: 1 + Math.floor(Math.random() * 11),
+        y: 1 + Math.floor(Math.random() * 11)
+      };
+      attempts++;
+    } while (
+      attempts < 500 &&
+      (
+        maze[point.y][point.x] !== 0 ||
+        excluded.some(p => p.x === point.x && p.y === point.y)
+      )
+    );
+
+    return point;
+  }
+
+  for (let i = 0; i < 3; i++) {
+    keys.push(randomFloor([
+      player, exit, fakeExit, ...keys
+    ]));
+  }
+
+  for (let i = 0; i < 10; i++) {
+    traps.push(randomFloor([
+      player, exit, fakeExit, ...keys, ...traps
+    ]));
+  }
+
+  let collected = 0;
+  let health = 3;
+  let time = 90;
+  let bossHealth = 3;
+  let bossActive = false;
+  let finished = false;
+  let invincible = false;
+
+  // 함정 위치는 움직임에 따라 이동
+  function moveTraps() {
+    traps.forEach(trap => {
+      const options = [
+        { x: trap.x + 1, y: trap.y },
+        { x: trap.x - 1, y: trap.y },
+        { x: trap.x, y: trap.y + 1 },
+        { x: trap.x, y: trap.y - 1 }
+      ].filter(p =>
+        p.x > 0 && p.y > 0 &&
+        p.x < SIZE - 1 && p.y < SIZE - 1 &&
+        maze[p.y][p.x] === 0
+      );
+
+      if (options.length && Math.random() < 0.4) {
+        const next = options[Math.floor(Math.random() * options.length)];
+        trap.x = next.x;
+        trap.y = next.y;
+      }
+    });
+  }
+
+  function damage() {
+    if (invincible || finished) return;
+
+    health--;
+    invincible = true;
+
+    info.textContent = "💥 함정에 걸렸어! 체력 " + health;
+
+    setTimeout(() => {
+      invincible = false;
+    }, 900);
+
+    if (health <= 0) {
+      endGame(false, "함정에 쓰러졌어!");
+    }
+  }
 
   function draw() {
     board.innerHTML = "";
@@ -379,32 +503,38 @@ function startMazeGame() {
 
     grid.style.cssText = `
       display:grid;
-      grid-template-columns:repeat(7,min(10vw,42px));
-      gap:3px;
+      grid-template-columns:repeat(13,min(6.5vw,29px));
+      gap:2px;
     `;
 
-    for (let y = 0; y < 7; y++) {
-      for (let x = 0; x < 7; x++) {
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
         const cell = document.createElement("div");
 
         cell.style.cssText = `
-          width:min(10vw,42px);
-          height:min(10vw,42px);
+          width:min(6.5vw,29px);
+          height:min(6.5vw,29px);
           display:flex;
           align-items:center;
           justify-content:center;
-          border-radius:5px;
-          background:${map[y][x] ? "#39415d" : "#dce7ff"};
-          font-size:22px;
+          background:${maze[y][x] ? "#414a63" : "#d9e4f7"};
+          border-radius:3px;
+          font-size:min(5vw,20px);
           box-sizing:border-box;
         `;
 
         if (player.x === x && player.y === y) {
           cell.textContent = "🧑";
-        } else if (key.x === x && key.y === y && !hasKey) {
+        } else if (keys.some(k => k.x === x && k.y === y && !k.used)) {
           cell.textContent = "🔑";
+        } else if (traps.some(t => t.x === x && t.y === y)) {
+          cell.textContent = "☠️";
+        } else if (fakeExit.x === x && fakeExit.y === y) {
+          cell.textContent = "❌";
         } else if (exit.x === x && exit.y === y) {
           cell.textContent = "🚪";
+        } else if (bossActive && x === 9 && y === 9) {
+          cell.textContent = "👹";
         }
 
         grid.appendChild(cell);
@@ -413,9 +543,26 @@ function startMazeGame() {
 
     board.appendChild(grid);
 
-    info.textContent = hasKey
-      ? "🔑 열쇠 획득! 출구로 가자!"
-      : "열쇠를 찾아 출구로 가자!";
+    info.textContent =
+      "❤️ " + health +
+      " | 🔑 " + collected + "/3" +
+      " | ⏱️ " + time + "초" +
+      (bossActive ? " | 👹 보스 HP " + bossHealth : "");
+  }
+
+  function endGame(won, message) {
+    if (finished) return;
+    finished = true;
+    clearInterval(timer);
+
+    info.textContent = won
+      ? "🏆 " + message
+      : "💀 " + message;
+
+    alert(
+      (won ? "🏆 미로 클리어!" : "💀 게임 오버!") +
+      "\n" + message
+    );
   }
 
   function move(dx, dy) {
@@ -424,148 +571,83 @@ function startMazeGame() {
     const nx = player.x + dx;
     const ny = player.y + dy;
 
-    if (map[ny]?.[nx] !== 0) return;
+    if (
+      nx < 0 || ny < 0 ||
+      nx >= SIZE || ny >= SIZE ||
+      maze[ny][nx] === 1
+    ) return;
 
-    player.x = nx;
-    player.y = ny;
+    player = { x: nx, y: ny };
 
-    if (player.x === key.x && player.y === key.y) {
-      hasKey = true;
+    const key = keys.find(k =>
+      k.x === nx && k.y === ny && !k.used
+    );
+
+    if (key) {
+      key.used = true;
+      collected++;
     }
 
-    if (player.x === exit.x && player.y === exit.y) {
-      if (hasKey) {
-        finished = true;
-        info.textContent = "🏆 탈출 성공! VIP 보물을 찾았어!";
-        alert("🎉 미로 탈출 성공!!");
+    if (traps.some(t => t.x === nx && t.y === ny)) {
+      damage();
+    }
+
+    if (nx === fakeExit.x && ny === fakeExit.y) {
+      damage();
+      info.textContent = "❌ 가짜 출구였어!";
+    }
+
+    if (nx === 9 && ny === 9 && collected === 3) {
+      bossActive = true;
+    }
+
+    if (bossActive && nx === 9 && ny === 9) {
+      bossHealth--;
+
+      if (bossHealth <= 0) {
+        bossActive = false;
+        info.textContent = "👹 보스 처치!";
       } else {
-        info.textContent = "🔒 열쇠가 필요해!";
+        info.textContent = "⚔️ 보스 공격 성공! 남은 체력 " + bossHealth;
       }
     }
 
-    draw();
-
-    if (finished) {
-      info.textContent = "🏆 탈출 성공! VIP 보물을 찾았어!";
+    if (nx === exit.x && ny === exit.y) {
+      if (collected < 3) {
+        info.textContent = "🔒 열쇠 3개가 필요해!";
+      } else if (bossActive) {
+        info.textContent = "👹 보스를 먼저 물리쳐!";
+      } else {
+        endGame(true, "지옥 미로를 탈출했어!");
+      }
     }
+
+    moveTraps();
+    draw();
   }
 
   addGameButton(controls, "⬆️", () => move(0, -1));
 
   const middle = document.createElement("div");
-  middle.style.cssText = "display:flex;gap:8px";
+  middle.style.display = "flex";
+  middle.style.gap = "7px";
   controls.appendChild(middle);
 
   addGameButton(middle, "⬅️", () => move(-1, 0));
   addGameButton(middle, "⬇️", () => move(0, 1));
   addGameButton(middle, "➡️", () => move(1, 0));
 
-  // 키보드 방향키도 지원
   function keyHandler(event) {
-    const directions = {
+    const dirs = {
       ArrowUp: [0, -1],
       ArrowDown: [0, 1],
       ArrowLeft: [-1, 0],
       ArrowRight: [1, 0]
     };
 
-    if (directions[event.key]) {
+    if (dirs[event.key]) {
       event.preventDefault();
-      move(...directions[event.key]);
-    }
-  }
-
-  window.addEventListener("keydown", keyHandler);
-
-  screen._cleanup = () => {
-    window.removeEventListener("keydown", keyHandler);
-  };
-
-  draw();
-}
-
-// VIP 우주 생존
-function startSpaceGame() {
-  const screen = createGameScreen("🚀 VIP 우주 생존");
-
-  const lanes = 5;
-  const rows = 7;
-
-  let ship = 2;
-  let rocks = [];
-  let score = 0;
-  let finished = false;
-
-  const board = screen.querySelector("#omeGameBoard");
-  const info = screen.querySelector("#omeGameInfo");
-  const controls = screen.querySelector("#omeGameControls");
-
-  function draw() {
-    board.innerHTML = "";
-
-    const grid = document.createElement("div");
-
-    grid.style.cssText = `
-      display:grid;
-      grid-template-columns:repeat(5,min(16vw,58px));
-      gap:4px;
-      background:#202b4b;
-      padding:6px;
-      border-radius:10px;
-    `;
-
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < lanes; x++) {
-        const cell = document.createElement("div");
-
-        cell.style.cssText = `
-          width:min(16vw,58px);
-          height:min(11vw,42px);
-          display:flex;
-          align-items:center;
-          justify-content:center;
-          background:#111a35;
-          border-radius:5px;
-          font-size:23px;
-        `;
-
-        if (y === rows - 1 && x === ship) {
-          cell.textContent = "🚀";
-        } else if (rocks.some(rock => rock.x === x && rock.y === y)) {
-          cell.textContent = "☄️";
-        } else {
-          cell.textContent = "·";
-          cell.style.color = "#64749b";
-        }
-
-        grid.appendChild(cell);
-      }
-    }
-
-    board.appendChild(grid);
-    info.textContent = "⭐ 점수: " + score;
-  }
-
-  function moveShip(direction) {
-    if (finished) return;
-
-    ship = Math.max(0, Math.min(lanes - 1, ship + direction));
-    draw();
-  }
-
-  addGameButton(controls, "⬅️", () => moveShip(-1));
-  addGameButton(controls, "➡️", () => moveShip(1));
-
-  // 키보드 방향키와 A/D 조작
-  function keyHandler(event) {
-    if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") {
-      event.preventDefault();
-      moveShip(-1);
-    }
-
-    if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") {
-      event.preventDefault();
-      moveShip(1);
+      move(...dirs[event.key]);
     }
   }
 
@@ -577,25 +659,273 @@ function startSpaceGame() {
       return;
     }
 
-    if (Math.random() < 0.65) {
+    time--;
+
+    if (time <= 0) {
+      endGame(false, "시간 초과!");
+      return;
+    }
+
+    moveTraps();
+    draw();
+  }, 1000);
+
+  screen._cleanup = () => {
+    clearInterval(timer);
+    window.removeEventListener("keydown", keyHandler);
+  };
+
+  draw();
+}
+
+// ==============================
+// 지옥 우주 생존
+// ==============================
+
+function startSpaceGame() {
+  const screen = createGameScreen("🚀 지옥 우주 생존");
+
+  const board = screen.querySelector("#omeGameBoard");
+  const info = screen.querySelector("#omeGameInfo");
+  const controls = screen.querySelector("#omeGameControls");
+
+  const lanes = 7;
+  const rows = 9;
+
+  let ship = 3;
+  let rocks = [];
+  let missiles = [];
+  let score = 0;
+  let health = 3;
+  let shield = 1;
+  let time = 0;
+  let bossHealth = 0;
+  let bossActive = false;
+  let finished = false;
+  let bossCooldown = 0;
+
+  function draw() {
+    board.innerHTML = "";
+
+    const grid = document.createElement("div");
+
+    grid.style.cssText = `
+      display:grid;
+      grid-template-columns:repeat(7,min(12vw,48px));
+      gap:3px;
+      background:#202b4b;
+      padding:5px;
+      border-radius:10px;
+    `;
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < lanes; x++) {
+        const cell = document.createElement("div");
+
+        cell.style.cssText = `
+          width:min(12vw,48px);
+          height:min(9vw,36px);
+          display:flex;
+          align-items:center;
+          justify-content:center;
+          background:#111a35;
+          border-radius:4px;
+          font-size:20px;
+        `;
+
+        if (y === rows - 1 && x === ship) {
+          cell.textContent = "🚀";
+        } else if (bossActive && y === 0 && x === 3) {
+          cell.textContent = "👾";
+        } else if (missiles.some(m => m.x === x && m.y === y)) {
+          cell.textContent = "🎯";
+        } else if (rocks.some(r => r.x === x && r.y === y)) {
+          cell.textContent = "☄️";
+        } else {
+          cell.textContent = "·";
+          cell.style.color = "#52658d";
+        }
+
+        grid.appendChild(cell);
+      }
+    }
+
+    board.appendChild(grid);
+
+    info.textContent =
+      "⭐ " + score +
+      " | ❤️ " + health +
+      " | 🛡️ " + shield +
+      " | ⏱️ " + time + "초" +
+      (bossActive ? " | 👾 보스 HP " + bossHealth : "");
+  }
+
+  function endGame(won) {
+    if (finished) return;
+    finished = true;
+    clearInterval(timer);
+
+    info.textContent = won
+      ? "🏆 우주 생존 성공! 점수 " + score
+      : "💥 우주선 파괴! 점수 " + score;
+
+    alert(
+      (won ? "🏆 보스 격파!" : "💥 게임 오버!") +
+      "\n최종 점수: " + score
+    );
+  }
+
+  function moveShip(direction) {
+    if (finished) return;
+
+    ship = Math.max(0, Math.min(lanes - 1, ship + direction));
+    draw();
+  }
+
+  function useShield() {
+    if (finished || shield <= 0) return;
+
+    shield--;
+    rocks = [];
+    missiles = [];
+    info.textContent = "🛡️ 보호막 발동!";
+    draw();
+  }
+
+  addGameButton(controls, "⬅️", () => moveShip(-1));
+  addGameButton(controls, "➡️", () => moveShip(1));
+  addGameButton(controls, "🛡️ 보호막", useShield);
+
+  function keyHandler(event) {
+    if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      moveShip(-1);
+    }
+
+    if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") {
+      event.preventDefault();
+      moveShip(1);
+    }
+
+    if (event.key === " " || event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      useShield();
+    }
+  }
+
+  window.addEventListener("keydown", keyHandler);
+
+  function spawnBoss() {
+    bossActive = true;
+    bossHealth = 8;
+    bossCooldown = 0;
+    rocks = [];
+    missiles = [];
+    info.textContent = "👾 보스 등장! 피해서 공격 기회를 노려!";
+  }
+
+  const timer = setInterval(() => {
+    if (!screen.isConnected || finished) {
+      clearInterval(timer);
+      return;
+    }
+
+    time++;
+    score++;
+
+    const difficulty = 1 + Math.floor(time / 60);
+
+    // 보스는 60초마다 등장
+    if (time % 60 === 0 && !bossActive) {
+      spawnBoss();
+    }
+
+    // 운석 생성
+    if (Math.random() < Math.min(0.85, 0.35 + difficulty * 0.08)) {
       rocks.push({
         x: Math.floor(Math.random() * lanes),
         y: 0
       });
     }
 
-    rocks.forEach(rock => rock.y++);
-
-    if (rocks.some(rock => rock.y === rows - 1 && rock.x === ship)) {
-      finished = true;
-      clearInterval(timer);
-      info.textContent = "💥 충돌! 최종 점수: " + score;
-      alert("우주 생존 종료!\n점수: " + score);
-      return;
+    // 유도 미사일 생성
+    if (Math.random() < 0.12 + difficulty * 0.025) {
+      missiles.push({
+        x: Math.floor(Math.random() * lanes),
+        y: 0
+      });
     }
 
-    rocks = rocks.filter(rock => rock.y < rows);
-    score++;
+    // 보스 공격
+    if (bossActive) {
+      bossCooldown++;
+
+      if (bossCooldown % 2 === 0) {
+        rocks.push({
+          x: Math.floor(Math.random() * lanes),
+          y: 0
+        });
+      }
+
+      if (bossCooldown % 5 === 0) {
+        bossHealth--;
+
+        if (bossHealth <= 0) {
+          bossActive = false;
+          score += 100;
+          info.textContent = "🎉 보스 격파! +100점!";
+        }
+      }
+    }
+
+    rocks.forEach(rock => rock.y++);
+
+    missiles.forEach(missile => {
+      missile.y++;
+
+      if (missile.y < rows - 1) {
+        if (missile.x < ship) missile.x++;
+        else if (missile.x > ship) missile.x--;
+      }
+    });
+
+    const hitRock = rocks.some(r =>
+      r.y === rows - 1 && r.x === ship
+    );
+
+    const hitMissile = missiles.some(m =>
+      m.y === rows - 1 && m.x === ship
+    );
+
+    if (hitRock || hitMissile) {
+      if (shield > 0 && hitMissile) {
+        shield--;
+      } else {
+        health--;
+      }
+
+      rocks = rocks.filter(r =>
+        !(r.y === rows - 1 && r.x === ship)
+      );
+
+      missiles = missiles.filter(m =>
+        !(m.y === rows - 1 && m.x === ship)
+      );
+
+      if (health <= 0) {
+        endGame(false);
+        return;
+      }
+    }
+
+    rocks = rocks.filter(r => r.y < rows);
+    missiles = missiles.filter(m => m.y < rows);
+
+    // 180초 생존 + 보스 처치
+    if (time >= 180 && !bossActive) {
+      endGame(true);
+      return;
+    }
 
     draw();
   }, 650);
@@ -608,7 +938,10 @@ function startSpaceGame() {
   draw();
 }
 
-// VIP 화면 효과
+// ==============================
+// VIP 효과 및 명령어
+// ==============================
+
 function playVIPEffect() {
   document.body.style.transition = "filter 1s";
   document.body.style.filter = "brightness(1.4) hue-rotate(80deg)";
@@ -618,7 +951,6 @@ function playVIPEffect() {
   }, 1800);
 }
 
-// VIP 명령어
 async function runVIPCommand(question, answer) {
   const commands = ["503", "오메란다,얘야", "오징징"];
 
@@ -648,8 +980,10 @@ async function runVIPCommand(question, answer) {
   return true;
 }
 
+// ==============================
 // 비밀 암호 미니게임
-// 비밀 암호 게임에는 기존 게임 3개만 등장
+// ==============================
+
 function runSecretGame(question, answer) {
   if (
     typeof window.OME_SECRET_PASSWORD !== "string" ||
@@ -663,7 +997,10 @@ function runSecretGame(question, answer) {
   return true;
 }
 
+// ==============================
 // AI 질문 보내기
+// ==============================
+
 async function askAI() {
   if (isAsking) return;
 
@@ -799,7 +1136,10 @@ async function askAI() {
   }
 }
 
+// ==============================
 // 화면 시작
+// ==============================
+
 document.addEventListener("DOMContentLoaded", async () => {
   await loadHistory();
   await updateVIPStyle();
