@@ -1,8 +1,9 @@
-```javascript
+
 const API_URL = "https://sujid24084-pixelgithubio.vercel.app/api/chat";
 
 let history = [];
 let historyLoadedFor = null;
+let isAsking = false;
 
 // 로그인 사용자 확인
 async function getCurrentUser() {
@@ -50,7 +51,7 @@ async function updateVIPStyle() {
   }
 }
 
-// 계정별 기록 불러오기
+// 기록 불러오기
 async function loadHistory() {
   const user = await getCurrentUser();
 
@@ -86,13 +87,13 @@ async function loadHistory() {
 
 // 사진 미리보기
 function previewImage() {
-  const file = document.getElementById("photo").files[0];
+  const file = document.getElementById("photo")?.files?.[0];
   const preview = document.getElementById("preview");
 
-  if (file) {
-    preview.src = URL.createObjectURL(file);
-    preview.style.display = "block";
-  }
+  if (!file || !preview) return;
+
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = "block";
 }
 
 // 기록 화면
@@ -122,10 +123,11 @@ function showHistory() {
 
     const button = document.createElement("button");
     button.textContent = "💬 다시 보기";
-    button.onclick = () => {
+
+    button.onclick = async () => {
       document.getElementById("question").value = item.question;
       document.getElementById("answer").textContent = item.reply;
-      updateVIPStyle();
+      await updateVIPStyle();
     };
 
     div.append(date, question, reply, button);
@@ -162,10 +164,7 @@ async function clearHistory() {
 async function saveHistory(question, reply) {
   const user = await getCurrentUser();
 
-  if (!user) {
-    alert("로그인하면 대화 기록을 계정에 저장할 수 있어!");
-    return;
-  }
+  if (!user) return;
 
   const { error } = await window.omeDB
     .from("chat_history")
@@ -211,17 +210,238 @@ function playVIPGame() {
     const computer = list[Math.floor(Math.random() * 3)];
     const player = prompt("가위, 바위, 보 중 하나를 입력해!");
 
-    result = "오메는 " + computer + "!";
+    if (player === null) {
+      result = "게임을 취소했어!";
+    } else {
+      result = "오메는 " + computer + "!";
 
-    if (player === computer) result += " 비겼어!";
-    else if (
-      (player === "가위" && computer === "보") ||
-      (player === "바위" && computer === "가위") ||
-      (player === "보" && computer === "바위")
-    ) result += " 네가 이겼어! 🎉";
-    else result += " 오메가 이겼어!";
+      if (player === computer) {
+        result += " 비겼어!";
+      } else if (
+        (player === "가위" && computer === "보") ||
+        (player === "바위" && computer === "가위") ||
+        (player === "보" && computer === "바위")
+      ) {
+        result += " 네가 이겼어! 🎉";
+      } else {
+        result += " 오메가 이겼어!";
+      }
+    }
   }
 
   if (game === "수학 퀴즈") {
     const a = Math.floor(Math.random() * 10) + 1;
-    const b =
+    const b = Math.floor(Math.random() * 10) + 1;
+    const answer = prompt("🎮 문제: " + a + " + " + b + " = ?");
+
+    result = Number(answer) === a + b
+      ? "정답!! 천재인데?! 🎉"
+      : "아쉽다! 정답은 " + (a + b) + "이야!";
+  }
+
+  return "🎮 " + game + "\n" + result;
+}
+
+// VIP 화면 효과
+function playVIPEffect() {
+  document.body.style.transition = "filter 1s";
+  document.body.style.filter = "brightness(1.4) hue-rotate(80deg)";
+
+  setTimeout(() => {
+    document.body.style.filter = "";
+  }, 1800);
+}
+
+// VIP 명령어
+async function runVIPCommand(question, answer) {
+  const commands = ["503", "오메란다,얘야", "오징징"];
+
+  if (!commands.includes(question)) return false;
+
+  const vip = await isVIPUser();
+
+  if (!vip) {
+    answer.textContent = "👑 이 기능은 VIP 전용이야!";
+    return true;
+  }
+
+  if (question === "503") {
+    answer.textContent = playVIPGame();
+  }
+
+  if (question === "오메란다,얘야") {
+    answer.textContent = "✨ 오메의 특별한 효과 발동!";
+    playVIPEffect();
+  }
+
+  if (question === "오징징") {
+    answer.textContent = "오징징징~ 🦑\n오메가 나타났다!! 도망쳐!!";
+  }
+
+  await updateVIPStyle();
+  return true;
+}
+
+// 비밀 암호 미니게임
+function runSecretGame(question, answer) {
+  if (
+    typeof window.OME_SECRET_PASSWORD !== "string" ||
+    !window.OME_SECRET_PASSWORD ||
+    question !== window.OME_SECRET_PASSWORD
+  ) {
+    return false;
+  }
+
+  answer.textContent = "🔐 비밀 암호 확인!\n" + playVIPGame();
+  return true;
+}
+
+// AI 질문 보내기
+async function askAI() {
+  if (isAsking) return;
+
+  const questionInput = document.getElementById("question");
+  const answer = document.getElementById("answer");
+  const photoInput = document.getElementById("photo");
+
+  if (!questionInput || !answer) {
+    alert("질문 입력창 또는 답변창을 찾을 수 없어!");
+    return;
+  }
+
+  const question = questionInput.value.trim();
+  const photo = photoInput?.files?.[0];
+
+  if (!question && !photo) {
+    answer.textContent = "질문이나 사진을 올려 주세요! 제발.....";
+    return;
+  }
+
+  if (await runVIPCommand(question, answer)) return;
+  if (runSecretGame(question, answer)) return;
+
+  let image = null;
+
+  if (photo) {
+    if (photo.size > 4 * 1024 * 1024) {
+      answer.textContent = "사진은 4MB 이하로 올려 줘!";
+      return;
+    }
+
+    if (!photo.type.startsWith("image/")) {
+      answer.textContent = "이미지 파일만 올릴 수 있어!";
+      return;
+    }
+
+    try {
+      image = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => {
+          const result = reader.result;
+          resolve({
+            mimeType: photo.type,
+            data: result.split(",")[1]
+          });
+        };
+
+        reader.onerror = () => reject(new Error("사진을 읽지 못했어."));
+        reader.readAsDataURL(photo);
+      });
+    } catch (error) {
+      answer.textContent = "사진 오류: " + error.message;
+      return;
+    }
+  }
+
+  isAsking = true;
+  answer.textContent = "흠....... 🤔";
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+
+    let response;
+
+    try {
+      response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: question,
+          image
+        }),
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    let data;
+
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error("서버가 올바른 JSON 답변을 보내지 않았어.");
+    }
+
+    if (!response.ok) {
+      answer.textContent = "오류: " + (data.error || response.status);
+      return;
+    }
+
+    const reply = data.reply;
+
+    if (!reply) {
+      answer.textContent = "오류: 서버에서 답변을 받지 못했어.";
+      return;
+    }
+
+    answer.textContent = reply;
+
+    questionInput.value = "";
+    if (photoInput) photoInput.value = "";
+
+    const preview = document.getElementById("preview");
+    if (preview) {
+      preview.style.display = "none";
+      preview.removeAttribute("src");
+    }
+
+    await updateVIPStyle();
+
+    try {
+      await saveHistory(question || "사진에 대한 질문", reply);
+    } catch (error) {
+      console.error("기록 저장 실패:", error);
+    }
+
+  } catch (error) {
+    if (error.name === "AbortError") {
+      answer.textContent = "시간 초과: 서버 응답이 너무 늦어!";
+    } else {
+      answer.textContent = "연결 오류: " + error.message;
+    }
+
+    console.error("AI 요청 오류:", error);
+
+  } finally {
+    isAsking = false;
+  }
+}
+
+// 화면 시작
+document.addEventListener("DOMContentLoaded", async () => {
+  await loadHistory();
+  await updateVIPStyle();
+
+  if (window.omeDB) {
+    window.omeDB.auth.onAuthStateChange(async () => {
+      historyLoadedFor = null;
+      await loadHistory();
+      await updateVIPStyle();
+    });
+  }
+});
