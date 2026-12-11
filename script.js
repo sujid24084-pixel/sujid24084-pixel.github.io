@@ -600,9 +600,9 @@ function addGameButton(container, label, action) {
 
 function playVIPGame(includeVIPGames = false) {
   const games = [
-    "숫자 맞히기",
-    "가위바위보",
-    "수학 퀴즈"
+    "기억력 테스트",
+    "순발력 테스트",
+    "숨은 숫자 찾기"
   ];
 
   if (includeVIPGames) {
@@ -625,48 +625,411 @@ function playVIPGame(includeVIPGames = false) {
     return "🚀 우주 생존 시작!";
   }
 
-  let result = "";
-
-  if (game === "숫자 맞히기") {
-    const number = Math.floor(Math.random() * 10) + 1;
-    const guess = prompt("🎮 1~10 중 숫자를 맞혀 봐!");
-
-    result = guess === null ? "게임 취소!" :
-      Number(guess) === number ? "정답!! 🎉" :
-      "아쉽다! 정답은 " + number + "이야!";
+  if (game === "기억력 테스트") {
+    startMemoryGame();
+    return "🧠 기억력 테스트 시작!";
   }
 
-  if (game === "가위바위보") {
-    const list = ["가위", "바위", "보"];
-    const computer = list[Math.floor(Math.random() * 3)];
-    const player = prompt("가위, 바위, 보 중 하나를 입력해!");
+  if (game === "순발력 테스트") {
+    startReflexGame();
+    return "⚡ 순발력 테스트 시작!";
+  }
 
-    if (player === null) {
-      result = "게임 취소!";
-    } else if (player === computer) {
-      result = "오메는 " + computer + "! 비겼어!";
-    } else if (
-      (player === "가위" && computer === "보") ||
-      (player === "바위" && computer === "가위") ||
-      (player === "보" && computer === "바위")
-    ) {
-      result = "오메는 " + computer + "! 네가 이겼어! 🎉";
-    } else {
-      result = "오메는 " + computer + "! 오메가 이겼어!";
+  if (game === "숨은 숫자 찾기") {
+    startOddNumberGame();
+    return "🔍 숨은 숫자 찾기 시작!";
+  }
+
+  return "게임을 찾을 수 없어!";
+}
+
+// ==============================
+// 🧠 기억력 테스트
+// ==============================
+
+function startMemoryGame() {
+  const screen = createGameScreen("🧠 기억력 테스트");
+
+  const board = screen.querySelector("#omeGameBoard");
+  const info = screen.querySelector("#omeGameInfo");
+  const controls = screen.querySelector("#omeGameControls");
+
+  let level = 1;
+  let sequence = [];
+  let inputIndex = 0;
+  let locked = true;
+  let stopped = false;
+  let sequenceTimeout = null;
+
+  const wait = ms =>
+    new Promise(resolve => {
+      sequenceTimeout = setTimeout(resolve, ms);
+    });
+
+  function makeSequence() {
+    sequence = Array.from(
+      { length: level + 2 },
+      () => Math.floor(Math.random() * 4) + 1
+    );
+  }
+
+  async function showSequence() {
+    if (stopped) return;
+
+    locked = true;
+    inputIndex = 0;
+
+    makeSequence();
+
+    info.textContent = "👀 숫자를 잘 기억해!";
+    board.innerHTML = "";
+
+    for (const number of sequence) {
+      if (stopped) return;
+
+      board.innerHTML = `
+        <div style="
+          font-size:65px;
+          font-weight:bold;
+          color:#ffe36e;
+          text-align:center;
+          padding:25px;
+        ">${number}</div>
+      `;
+
+      await wait(750);
+      if (stopped) return;
+
+      board.innerHTML = "";
+      await wait(250);
+    }
+
+    if (stopped) return;
+
+    board.innerHTML = `
+      <div style="
+        font-size:25px;
+        color:#9ee7ff;
+        padding:20px;
+      ">이제 순서대로 눌러 봐!</div>
+    `;
+
+    info.textContent = "⭐ 레벨 " + level;
+    locked = false;
+  }
+
+  function chooseNumber(number) {
+    if (locked || stopped) return;
+
+    if (sequence[inputIndex] !== number) {
+      locked = true;
+
+      info.textContent = "❌ 틀렸어! 레벨 " + level + "에서 실패!";
+
+      board.innerHTML = `
+        <div style="font-size:28px;color:#ff7777;padding:20px">
+          게임 오버!<br>
+          최고 레벨: ${level}
+        </div>
+      `;
+
+      return;
+    }
+
+    inputIndex++;
+
+    if (inputIndex === sequence.length) {
+      locked = true;
+      level++;
+
+      info.textContent = "🎉 성공! 다음 레벨로!";
+
+      board.innerHTML = `
+        <div style="font-size:35px;color:#ffe36e;padding:20px">
+          정답!! 🎉
+        </div>
+      `;
+
+      sequenceTimeout = setTimeout(showSequence, 1000);
     }
   }
 
-  if (game === "수학 퀴즈") {
-    const a = Math.floor(Math.random() * 10) + 1;
-    const b = Math.floor(Math.random() * 10) + 1;
-    const answer = prompt(a + " + " + b + " = ?");
-
-    result = answer === null ? "게임 취소!" :
-      Number(answer) === a + b ? "정답!! 천재인데?! 🎉" :
-      "아쉽다! 정답은 " + (a + b) + "이야!";
+  for (let i = 1; i <= 4; i++) {
+    addGameButton(controls, String(i), () => chooseNumber(i));
   }
 
-  return "🎮 " + game + "\n\n" + result;
+  addGameButton(controls, "🔄 다시 시작", () => {
+    clearTimeout(sequenceTimeout);
+    level = 1;
+    showSequence();
+  });
+
+  screen._cleanup = () => {
+    stopped = true;
+    clearTimeout(sequenceTimeout);
+  };
+
+  showSequence();
+}
+
+// ==============================
+// ⚡ 순발력 테스트
+// ==============================
+
+function startReflexGame() {
+  const screen = createGameScreen("⚡ 순발력 테스트");
+
+  const board = screen.querySelector("#omeGameBoard");
+  const info = screen.querySelector("#omeGameInfo");
+  const controls = screen.querySelector("#omeGameControls");
+
+  let state = "ready";
+  let startTime = 0;
+  let timeout = null;
+  let stopped = false;
+
+  const button = addGameButton(
+    controls,
+    "▶ 시작하기",
+    clickGame
+  );
+
+  button.style.cssText += `
+    min-width:180px;
+    min-height:65px;
+    font-size:23px;
+  `;
+
+  function clickGame() {
+    if (stopped) return;
+
+    if (state === "ready") {
+      state = "waiting";
+
+      button.textContent = "기다려...";
+      button.style.background = "#a34c39";
+
+      board.innerHTML = `
+        <div style="font-size:35px;padding:25px">
+          🔴 아직 누르지 마!
+        </div>
+      `;
+
+      info.textContent = "초록색으로 바뀔 때까지 기다려!";
+
+      timeout = setTimeout(() => {
+        if (stopped) return;
+
+        state = "go";
+        startTime = performance.now();
+
+        button.textContent = "🟢 지금 눌러!";
+        button.style.background = "#159447";
+
+        board.innerHTML = `
+          <div style="font-size:55px;padding:20px">
+            🟢 GO!
+          </div>
+        `;
+      }, 1500 + Math.random() * 3000);
+
+      return;
+    }
+
+    if (state === "waiting") {
+      clearTimeout(timeout);
+      state = "done";
+
+      button.textContent = "다시 도전";
+      button.style.background = "#5948b8";
+
+      board.innerHTML = `
+        <div style="font-size:35px;padding:20px">
+          ❌ 너무 빨라!
+        </div>
+      `;
+
+      info.textContent = "신호가 나오기 전에 눌렀어!";
+      return;
+    }
+
+    if (state === "go") {
+      const reaction = Math.round(performance.now() - startTime);
+
+      state = "done";
+
+      button.textContent = "다시 도전";
+      button.style.background = "#5948b8";
+
+      board.innerHTML = `
+        <div style="font-size:42px;color:#ffe36e;padding:20px">
+          ${reaction}ms
+        </div>
+      `;
+
+      let grade = "좋아!";
+
+      if (reaction < 200) {
+        grade = "⚡ 초인적인 반응!";
+      } else if (reaction < 300) {
+        grade = "🔥 엄청 빨라!";
+      } else if (reaction < 500) {
+        grade = "👍 훌륭해!";
+      } else {
+        grade = "🐢 조금 더 연습해 봐!";
+      }
+
+      info.textContent = grade;
+      return;
+    }
+
+    if (state === "done") {
+      state = "ready";
+      button.textContent = "▶ 시작하기";
+      button.style.background = "#5948b8";
+
+      board.innerHTML = `
+        <div style="font-size:25px;padding:20px">
+          준비됐어?
+        </div>
+      `;
+
+      info.textContent = "시작 버튼을 눌러!";
+    }
+  }
+
+  screen._cleanup = () => {
+    stopped = true;
+    clearTimeout(timeout);
+  };
+
+  board.innerHTML = `
+    <div style="font-size:25px;padding:20px">
+      반응 속도를 시험해 보자!
+    </div>
+  `;
+}
+
+// ==============================
+// 🔍 숨은 숫자 찾기
+// ==============================
+
+function startOddNumberGame() {
+  const screen = createGameScreen("🔍 숨은 숫자 찾기");
+
+  const board = screen.querySelector("#omeGameBoard");
+  const info = screen.querySelector("#omeGameInfo");
+
+  let level = 1;
+  let stopped = false;
+  let answered = false;
+  let roundTimeout = null;
+
+  function newRound() {
+    if (stopped) return;
+
+    clearTimeout(roundTimeout);
+    answered = false;
+    board.innerHTML = "";
+
+    info.textContent =
+      "⭐ 레벨 " + level +
+      " | 다른 숫자 하나를 찾아 눌러!";
+
+    const base = Math.floor(Math.random() * 8) + 1;
+
+    let different;
+
+    do {
+      different = Math.floor(Math.random() * 8) + 1;
+    } while (different === base);
+
+    const oddIndex = Math.floor(Math.random() * 25);
+
+    const grid = document.createElement("div");
+
+    grid.style.cssText = `
+      display:grid;
+      grid-template-columns:repeat(5,min(15vw,58px));
+      gap:6px;
+      padding:8px;
+    `;
+
+    for (let i = 0; i < 25; i++) {
+      const button = document.createElement("button");
+
+      const isOdd = i === oddIndex;
+
+      button.textContent = isOdd ? different : base;
+
+      button.style.cssText = `
+        width:min(15vw,58px);
+        height:min(15vw,58px);
+        border:0;
+        border-radius:10px;
+        background:#34476c;
+        color:white;
+        font-size:25px;
+        font-weight:bold;
+        cursor:pointer;
+        touch-action:manipulation;
+      `;
+
+      button.onclick = () => {
+        if (stopped || answered) return;
+
+        answered = true;
+
+        if (isOdd) {
+          level++;
+
+          info.textContent = "🎉 정답! 다음 레벨!";
+
+          button.style.background = "#159447";
+
+          roundTimeout = setTimeout(newRound, 600);
+        } else {
+          stopped = true;
+
+          info.textContent = "❌ 틀렸어! 게임 오버!";
+
+          board.innerHTML = `
+            <div style="font-size:30px;padding:20px;color:#ffe36e">
+              최고 레벨: ${level}
+            </div>
+            <button id="oddRestart"
+              style="
+                padding:13px 25px;
+                border:0;
+                border-radius:10px;
+                background:#5948b8;
+                color:white;
+                font-size:18px;
+              ">
+              🔄 다시 하기
+            </button>
+          `;
+
+          board.querySelector("#oddRestart").onclick = () => {
+            stopped = false;
+            level = 1;
+            newRound();
+          };
+        }
+      };
+
+      grid.appendChild(button);
+    }
+
+    board.appendChild(grid);
+  }
+
+  screen._cleanup = () => {
+    stopped = true;
+    clearTimeout(roundTimeout);
+  };
+
+  newRound();
 }
 
 // ==============================
@@ -739,7 +1102,6 @@ function startMazeGame() {
   maze[LAST - 1][LAST] = 0;
   maze[LAST][LAST - 1] = 0;
 
-  // 보스는 실제 통로에서 선택
   const bossPoint = { x: LAST - 2, y: LAST - 2 };
   maze[bossPoint.y][bossPoint.x] = 0;
 
@@ -1356,7 +1718,6 @@ function playVIPEffect() {
 }
 
 async function runVIPCommand(question, answer) {
-  // 오징징 명령어 삭제
   const commands = ["503", "오메란다,얘야"];
 
   if (!commands.includes(question)) return false;
