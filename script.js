@@ -600,9 +600,9 @@ function addGameButton(container, label, action) {
 
 function playVIPGame(includeVIPGames = false) {
   const games = [
-    "기억력 테스트",
-    "순발력 테스트",
-    "숨은 숫자 찾기"
+    "반응속도 게임",
+    "보물찾기",
+    "기억력 게임"
   ];
 
   if (includeVIPGames) {
@@ -625,159 +625,30 @@ function playVIPGame(includeVIPGames = false) {
     return "🚀 우주 생존 시작!";
   }
 
-  if (game === "기억력 테스트") {
+  if (game === "반응속도 게임") {
+    startReactionGame();
+    return "⚡ 반응속도 게임 시작!";
+  }
+
+  if (game === "보물찾기") {
+    startTreasureGame();
+    return "💎 보물찾기 시작!";
+  }
+
+  if (game === "기억력 게임") {
     startMemoryGame();
-    return "🧠 기억력 테스트 시작!";
-  }
-
-  if (game === "순발력 테스트") {
-    startReflexGame();
-    return "⚡ 순발력 테스트 시작!";
-  }
-
-  if (game === "숨은 숫자 찾기") {
-    startOddNumberGame();
-    return "🔍 숨은 숫자 찾기 시작!";
+    return "🧠 기억력 게임 시작!";
   }
 
   return "게임을 찾을 수 없어!";
 }
 
 // ==============================
-// 🧠 기억력 테스트
+// ⚡ 반응속도 게임
 // ==============================
 
-function startMemoryGame() {
-  const screen = createGameScreen("🧠 기억력 테스트");
-
-  const board = screen.querySelector("#omeGameBoard");
-  const info = screen.querySelector("#omeGameInfo");
-  const controls = screen.querySelector("#omeGameControls");
-
-  let level = 1;
-  let sequence = [];
-  let inputIndex = 0;
-  let locked = true;
-  let stopped = false;
-  let sequenceTimeout = null;
-
-  const wait = ms =>
-    new Promise(resolve => {
-      sequenceTimeout = setTimeout(resolve, ms);
-    });
-
-  function makeSequence() {
-    sequence = Array.from(
-      { length: level + 2 },
-      () => Math.floor(Math.random() * 4) + 1
-    );
-  }
-
-  async function showSequence() {
-    if (stopped) return;
-
-    locked = true;
-    inputIndex = 0;
-
-    makeSequence();
-
-    info.textContent = "👀 숫자를 잘 기억해!";
-    board.innerHTML = "";
-
-    for (const number of sequence) {
-      if (stopped) return;
-
-      board.innerHTML = `
-        <div style="
-          font-size:65px;
-          font-weight:bold;
-          color:#ffe36e;
-          text-align:center;
-          padding:25px;
-        ">${number}</div>
-      `;
-
-      await wait(750);
-      if (stopped) return;
-
-      board.innerHTML = "";
-      await wait(250);
-    }
-
-    if (stopped) return;
-
-    board.innerHTML = `
-      <div style="
-        font-size:25px;
-        color:#9ee7ff;
-        padding:20px;
-      ">이제 순서대로 눌러 봐!</div>
-    `;
-
-    info.textContent = "⭐ 레벨 " + level;
-    locked = false;
-  }
-
-  function chooseNumber(number) {
-    if (locked || stopped) return;
-
-    if (sequence[inputIndex] !== number) {
-      locked = true;
-
-      info.textContent = "❌ 틀렸어! 레벨 " + level + "에서 실패!";
-
-      board.innerHTML = `
-        <div style="font-size:28px;color:#ff7777;padding:20px">
-          게임 오버!<br>
-          최고 레벨: ${level}
-        </div>
-      `;
-
-      return;
-    }
-
-    inputIndex++;
-
-    if (inputIndex === sequence.length) {
-      locked = true;
-      level++;
-
-      info.textContent = "🎉 성공! 다음 레벨로!";
-
-      board.innerHTML = `
-        <div style="font-size:35px;color:#ffe36e;padding:20px">
-          정답!! 🎉
-        </div>
-      `;
-
-      sequenceTimeout = setTimeout(showSequence, 1000);
-    }
-  }
-
-  for (let i = 1; i <= 4; i++) {
-    addGameButton(controls, String(i), () => chooseNumber(i));
-  }
-
-  addGameButton(controls, "🔄 다시 시작", () => {
-    clearTimeout(sequenceTimeout);
-    level = 1;
-    showSequence();
-  });
-
-  screen._cleanup = () => {
-    stopped = true;
-    clearTimeout(sequenceTimeout);
-  };
-
-  showSequence();
-}
-
-// ==============================
-// ⚡ 순발력 테스트
-// ==============================
-
-function startReflexGame() {
-  const screen = createGameScreen("⚡ 순발력 테스트");
+function startReactionGame() {
+  const screen = createGameScreen("⚡ 반응속도 게임");
 
   const board = screen.querySelector("#omeGameBoard");
   const info = screen.querySelector("#omeGameInfo");
@@ -790,15 +661,12 @@ function startReflexGame() {
 
   const button = addGameButton(
     controls,
-    "▶ 시작하기",
+    "▶ 게임 시작!",
     clickGame
   );
 
-  button.style.cssText += `
-    min-width:180px;
-    min-height:65px;
-    font-size:23px;
-  `;
+  button.style.minWidth = "190px";
+  button.style.minHeight = "65px";
 
   function clickGame() {
     if (stopped) return;
@@ -807,15 +675,13 @@ function startReflexGame() {
       state = "waiting";
 
       button.textContent = "기다려...";
-      button.style.background = "#a34c39";
+      button.style.background = "#b94343";
 
       board.innerHTML = `
-        <div style="font-size:35px;padding:25px">
-          🔴 아직 누르지 마!
-        </div>
+        <div style="font-size:65px;padding:25px">🔴</div>
       `;
 
-      info.textContent = "초록색으로 바뀔 때까지 기다려!";
+      info.textContent = "초록색이 될 때까지 기다려!";
 
       timeout = setTimeout(() => {
         if (stopped) return;
@@ -827,11 +693,11 @@ function startReflexGame() {
         button.style.background = "#159447";
 
         board.innerHTML = `
-          <div style="font-size:55px;padding:20px">
-            🟢 GO!
-          </div>
+          <div style="font-size:65px;padding:25px">🟢</div>
         `;
-      }, 1500 + Math.random() * 3000);
+
+        info.textContent = "지금 눌러!!!";
+      }, 1500 + Math.random() * 4000);
 
       return;
     }
@@ -844,17 +710,15 @@ function startReflexGame() {
       button.style.background = "#5948b8";
 
       board.innerHTML = `
-        <div style="font-size:35px;padding:20px">
-          ❌ 너무 빨라!
-        </div>
+        <div style="font-size:35px;padding:20px">❌ 너무 빨라!</div>
       `;
 
-      info.textContent = "신호가 나오기 전에 눌렀어!";
+      info.textContent = "초록색이 되기 전에 눌렀어!";
       return;
     }
 
     if (state === "go") {
-      const reaction = Math.round(performance.now() - startTime);
+      const result = Math.round(performance.now() - startTime);
 
       state = "done";
 
@@ -862,174 +726,283 @@ function startReflexGame() {
       button.style.background = "#5948b8";
 
       board.innerHTML = `
-        <div style="font-size:42px;color:#ffe36e;padding:20px">
-          ${reaction}ms
+        <div style="font-size:48px;color:#ffe36e;padding:20px">
+          ${result}ms
         </div>
       `;
 
-      let grade = "좋아!";
+      info.textContent =
+        result < 200 ? "🏆 초인적인 속도!" :
+        result < 350 ? "🔥 엄청 빠르다!" :
+        result < 550 ? "👍 괜찮은데?" :
+        "🐢 조금 더 연습해 봐!";
 
-      if (reaction < 200) {
-        grade = "⚡ 초인적인 반응!";
-      } else if (reaction < 300) {
-        grade = "🔥 엄청 빨라!";
-      } else if (reaction < 500) {
-        grade = "👍 훌륭해!";
-      } else {
-        grade = "🐢 조금 더 연습해 봐!";
-      }
-
-      info.textContent = grade;
       return;
     }
 
     if (state === "done") {
       state = "ready";
-      button.textContent = "▶ 시작하기";
+      button.textContent = "▶ 게임 시작!";
       button.style.background = "#5948b8";
 
       board.innerHTML = `
-        <div style="font-size:25px;padding:20px">
-          준비됐어?
-        </div>
+        <div style="font-size:25px;padding:20px">준비됐어?</div>
       `;
 
-      info.textContent = "시작 버튼을 눌러!";
+      info.textContent = "버튼을 눌러 다시 시작해!";
     }
   }
+
+  board.innerHTML = `
+    <div style="font-size:25px;padding:20px">
+      초록색이 되면 최대한 빨리 눌러!
+    </div>
+  `;
 
   screen._cleanup = () => {
     stopped = true;
     clearTimeout(timeout);
   };
-
-  board.innerHTML = `
-    <div style="font-size:25px;padding:20px">
-      반응 속도를 시험해 보자!
-    </div>
-  `;
 }
 
 // ==============================
-// 🔍 숨은 숫자 찾기
+// 💎 보물찾기
 // ==============================
 
-function startOddNumberGame() {
-  const screen = createGameScreen("🔍 숨은 숫자 찾기");
+function startTreasureGame() {
+  const screen = createGameScreen("💎 보물찾기");
 
   const board = screen.querySelector("#omeGameBoard");
   const info = screen.querySelector("#omeGameInfo");
 
-  let level = 1;
-  let stopped = false;
-  let answered = false;
-  let roundTimeout = null;
+  const SIZE = 5;
 
-  function newRound() {
-    if (stopped) return;
+  const treasure = {
+    x: Math.floor(Math.random() * SIZE),
+    y: Math.floor(Math.random() * SIZE)
+  };
 
-    clearTimeout(roundTimeout);
-    answered = false;
-    board.innerHTML = "";
+  let attempts = 12;
+  let finished = false;
 
-    info.textContent =
-      "⭐ 레벨 " + level +
-      " | 다른 숫자 하나를 찾아 눌러!";
+  const grid = document.createElement("div");
 
-    const base = Math.floor(Math.random() * 8) + 1;
+  grid.style.cssText = `
+    display:grid;
+    grid-template-columns:repeat(5,min(15vw,60px));
+    gap:7px;
+  `;
 
-    let different;
+  function draw() {
+    grid.innerHTML = "";
 
-    do {
-      different = Math.floor(Math.random() * 8) + 1;
-    } while (different === base);
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        const button = document.createElement("button");
 
-    const oddIndex = Math.floor(Math.random() * 25);
+        button.textContent = "❔";
 
-    const grid = document.createElement("div");
+        button.style.cssText = `
+          width:min(15vw,60px);
+          height:min(15vw,60px);
+          font-size:25px;
+          border:0;
+          border-radius:10px;
+          background:#34466b;
+          color:white;
+          touch-action:manipulation;
+        `;
 
-    grid.style.cssText = `
-      display:grid;
-      grid-template-columns:repeat(5,min(15vw,58px));
-      gap:6px;
-      padding:8px;
-    `;
+        button.onclick = () => {
+          if (finished || button.disabled) return;
 
-    for (let i = 0; i < 25; i++) {
+          attempts--;
+          button.disabled = true;
+
+          if (x === treasure.x && y === treasure.y) {
+            button.textContent = "💎";
+            button.style.background = "#159447";
+
+            finished = true;
+            info.textContent = "🏆 보물 발견! 대성공!";
+            return;
+          }
+
+          const distance =
+            Math.abs(x - treasure.x) +
+            Math.abs(y - treasure.y);
+
+          if (distance <= 1) {
+            button.textContent = "🔥";
+          } else if (distance <= 3) {
+            button.textContent = "🌡️";
+          } else {
+            button.textContent = "❄️";
+          }
+
+          if (attempts <= 0) {
+            finished = true;
+            info.textContent = "💀 실패! 보물은 다른 곳에 있었어.";
+          } else {
+            info.textContent =
+              "남은 기회: " + attempts +
+              " | 🔥 가까움 ❄️ 멀리 있음";
+          }
+        };
+
+        grid.appendChild(button);
+      }
+    }
+  }
+
+  board.appendChild(grid);
+
+  info.textContent =
+    "5×5 칸에서 보물을 찾아봐! 기회는 12번!";
+
+  draw();
+}
+
+// ==============================
+// 🧠 기억력 게임
+// ==============================
+
+function startMemoryGame() {
+  const screen = createGameScreen("🧠 기억력 게임");
+
+  const board = screen.querySelector("#omeGameBoard");
+  const info = screen.querySelector("#omeGameInfo");
+
+  const symbols = [
+    "🐶", "🐱", "🐸", "🦊",
+    "🐼", "🐵", "🐰", "🐯"
+  ];
+
+  let cards = [];
+  let opened = [];
+  let matched = [];
+  let moves = 0;
+  let locked = false;
+  let finished = false;
+  let timeout = null;
+
+  const grid = document.createElement("div");
+
+  grid.style.cssText = `
+    display:grid;
+    grid-template-columns:repeat(4,min(18vw,65px));
+    gap:7px;
+  `;
+
+  function shuffleCards() {
+    cards = [...symbols, ...symbols];
+
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+  }
+
+  function draw() {
+    grid.innerHTML = "";
+
+    cards.forEach((symbol, index) => {
       const button = document.createElement("button");
 
-      const isOdd = i === oddIndex;
+      const isMatched = matched.includes(index);
+      const isOpened = opened.includes(index);
 
-      button.textContent = isOdd ? different : base;
+      button.textContent =
+        isMatched || isOpened ? symbol : "❔";
 
       button.style.cssText = `
-        width:min(15vw,58px);
-        height:min(15vw,58px);
+        width:min(18vw,65px);
+        height:min(18vw,65px);
         border:0;
         border-radius:10px;
-        background:#34476c;
+        font-size:27px;
+        background:${isMatched ? "#3c9b68" : "#5547a8"};
         color:white;
-        font-size:25px;
-        font-weight:bold;
-        cursor:pointer;
         touch-action:manipulation;
       `;
 
+      button.disabled = isMatched || isOpened || locked;
+
       button.onclick = () => {
-        if (stopped || answered) return;
+        if (
+          locked ||
+          finished ||
+          opened.includes(index) ||
+          matched.includes(index)
+        ) {
+          return;
+        }
 
-        answered = true;
+        opened.push(index);
+        draw();
 
-        if (isOdd) {
-          level++;
+        if (opened.length === 2) {
+          moves++;
+          locked = true;
 
-          info.textContent = "🎉 정답! 다음 레벨!";
+          const [a, b] = opened;
 
-          button.style.background = "#159447";
+          if (cards[a] === cards[b]) {
+            matched.push(a, b);
+            opened = [];
+            locked = false;
 
-          roundTimeout = setTimeout(newRound, 600);
-        } else {
-          stopped = true;
+            if (matched.length === cards.length) {
+              finished = true;
+              info.textContent =
+                "🏆 성공! 총 " + moves + "번 만에 완성!";
+            } else {
+              info.textContent =
+                "짝을 맞혔어! 시도 횟수: " + moves;
+            }
 
-          info.textContent = "❌ 틀렸어! 게임 오버!";
+            draw();
+          } else {
+            info.textContent = "틀렸어! 다시 기억해 봐!";
 
-          board.innerHTML = `
-            <div style="font-size:30px;padding:20px;color:#ffe36e">
-              최고 레벨: ${level}
-            </div>
-            <button id="oddRestart"
-              style="
-                padding:13px 25px;
-                border:0;
-                border-radius:10px;
-                background:#5948b8;
-                color:white;
-                font-size:18px;
-              ">
-              🔄 다시 하기
-            </button>
-          `;
-
-          board.querySelector("#oddRestart").onclick = () => {
-            stopped = false;
-            level = 1;
-            newRound();
-          };
+            timeout = setTimeout(() => {
+              opened = [];
+              locked = false;
+              draw();
+            }, 850);
+          }
         }
       };
 
       grid.appendChild(button);
-    }
-
-    board.appendChild(grid);
+    });
   }
 
-  screen._cleanup = () => {
-    stopped = true;
-    clearTimeout(roundTimeout);
-  };
+  function restart() {
+    clearTimeout(timeout);
 
-  newRound();
+    opened = [];
+    matched = [];
+    moves = 0;
+    locked = false;
+    finished = false;
+
+    shuffleCards();
+    info.textContent = "같은 그림 두 장을 찾아봐!";
+    draw();
+  }
+
+  board.appendChild(grid);
+
+  const controls = screen.querySelector("#omeGameControls");
+
+  addGameButton(controls, "🔄 다시 시작", restart);
+
+  restart();
+
+  screen._cleanup = () => {
+    clearTimeout(timeout);
+  };
 }
 
 // ==============================
@@ -1141,6 +1114,7 @@ function startMazeGame() {
   let bossActive = false;
   let finished = false;
   let invincible = false;
+  let damageTimeout = null;
 
   function damage(message) {
     if (invincible || finished) return;
@@ -1150,7 +1124,7 @@ function startMazeGame() {
 
     info.textContent = message + " ❤️ 체력 " + health;
 
-    setTimeout(() => {
+    damageTimeout = setTimeout(() => {
       invincible = false;
     }, 850);
 
@@ -1247,8 +1221,10 @@ function startMazeGame() {
 
   function endGame(won, message) {
     if (finished) return;
+
     finished = true;
     clearInterval(timer);
+    clearTimeout(damageTimeout);
 
     info.textContent = won
       ? "🏆 " + message
@@ -1381,6 +1357,7 @@ function startMazeGame() {
 
   screen._cleanup = () => {
     clearInterval(timer);
+    clearTimeout(damageTimeout);
     window.removeEventListener("keydown", keyHandler);
   };
 
@@ -1487,6 +1464,7 @@ function startSpaceGame() {
 
   function endGame(won) {
     if (finished) return;
+
     finished = true;
     clearInterval(timer);
 
@@ -1502,14 +1480,17 @@ function startSpaceGame() {
 
   function moveShip(direction) {
     if (finished) return;
+
     ship = Math.max(0, Math.min(lanes - 1, ship + direction));
     draw();
   }
 
   function useShield() {
     if (finished || shield <= 0) return;
+
     shield--;
     rocks = [];
+
     info.textContent = "🛡️ 보호막 발동!";
     draw();
   }
@@ -1573,7 +1554,9 @@ function startSpaceGame() {
     bossHealth = 5;
     bossAttackCount = 0;
     rocks = [];
-    info.textContent = "👾 보스 등장! 과녁을 모아서 미사일로 공격해!";
+
+    info.textContent =
+      "👾 보스 등장! 과녁을 모아서 미사일로 공격해!";
   }
 
   function hitPlayer() {
@@ -1658,6 +1641,7 @@ function startSpaceGame() {
           bossActive = false;
           bossDefeated = true;
           score += 100;
+
           info.textContent = "🎉 보스 격파! 보너스 100점!";
         }
       }
