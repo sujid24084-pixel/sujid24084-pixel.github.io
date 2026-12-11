@@ -1897,7 +1897,7 @@ async function askAI() {
 document.addEventListener("DOMContentLoaded", async () => {
   await loadHistory();
   await updateVIPStyle();
-
+startPresence();
   if (window.omeDB) {
     window.omeDB.auth.onAuthStateChange(async () => {
       historyLoadedFor = null;
@@ -1908,3 +1908,102 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 });
+// ==============================
+// 관리자 접속 현황
+// ==============================
+
+let presenceInterval = null;
+let presenceBusy = false;
+
+async function presenceRequest(action) {
+  const { data } = await window.omeDB.auth.getSession();
+  const token = data.session?.access_token;
+
+  if (!token) throw new Error("로그인이 필요해.");
+
+  const response = await fetch("/api/presence", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + token
+    },
+    body: JSON.stringify({ action })
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "요청 실패");
+  }
+
+  return result;
+}
+
+async function sendPresence() {
+  if (presenceBusy) return;
+  presenceBusy = true;
+
+  try {
+    const result = await presenceRequest("heartbeat");
+    const panel = document.getElementById("admin-panel");
+
+    if (panel) {
+      panel.style.display = result.isAdmin ? "block" : "none";
+    }
+
+    if (result.isAdmin) await loadOnlineUsers();
+  } catch (error) {
+    console.error("접속 상태 오류:", error.message);
+  } finally {
+    presenceBusy = false;
+  }
+}
+
+async function loadOnlineUsers() {
+  const count = document.getElementById("online-count");
+  const box = document.getElementById("online-users");
+
+  if (!count || !box) return;
+
+  count.textContent = "접속자 확인 중...";
+  box.textContent = "";
+
+  try {
+    const result = await presenceRequest("list");
+    const users = result.users || [];
+
+    count.textContent = "🟢 현재 접속자: " + users.length + "명";
+
+    if (!users.length) {
+      box.textContent = "현재 접속 중인 사용자가 없어.";
+      return;
+    }
+
+    users.forEach(user => {
+      const item = document.createElement("div");
+      item.style.cssText =
+        "padding:10px;margin-top:7px;background:#e5fff6;border-radius:9px;";
+
+      const name = document.createElement("b");
+      name.textContent = "🟢 " + user.username;
+
+      const date = document.createElement("p");
+      date.textContent =
+        "마지막 접속: " +
+        new Date(user.last_seen).toLocaleString("ko-KR");
+
+      item.append(name, date);
+      box.appendChild(item);
+    });
+  } catch (error) {
+    count.textContent = "접속자 조회 실패";
+    box.textContent = error.message;
+  }
+}
+
+function startPresence() {
+  if (presenceInterval) clearInterval(presenceInterval);
+
+  sendPresence();
+  presenceInterval = setInterval(sendPresence, 30000);
+}
