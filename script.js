@@ -1,4 +1,3 @@
-
 const API_URL = "https://sujid24084-pixelgithubio.vercel.app/api/chat";
 
 let history = [];
@@ -436,7 +435,6 @@ function createNewConversation() {
   updateVIPStyle();
 }
 
-// HTML에서 newConversation()을 호출하는 경우도 지원
 function newConversation() {
   createNewConversation();
 }
@@ -736,11 +734,14 @@ function startMazeGame() {
   let player = { x: 1, y: 1 };
 
   const exit = { x: LAST, y: LAST };
-  const bossPoint = { x: LAST - 2, y: LAST - 2 };
 
   maze[LAST][LAST] = 0;
   maze[LAST - 1][LAST] = 0;
   maze[LAST][LAST - 1] = 0;
+
+  // 보스는 실제 통로에서 선택
+  const bossPoint = { x: LAST - 2, y: LAST - 2 };
+  maze[bossPoint.y][bossPoint.x] = 0;
 
   const keys = [];
   const traps = [];
@@ -1025,7 +1026,7 @@ function startMazeGame() {
 }
 
 // ==============================
-// 우주 생존: 과녁 수집 + 보스 전투
+// 우주 생존
 // ==============================
 
 function startSpaceGame() {
@@ -1307,7 +1308,6 @@ function startSpaceGame() {
     if (collectedTargets.length > 0) {
       missileCount += collectedTargets.length;
       score += collectedTargets.length * 5;
-      info.textContent = "🎯 과녁 획득! 미사일 +" + collectedTargets.length;
     }
 
     const hitRocks = rocks.filter(rock =>
@@ -1356,7 +1356,8 @@ function playVIPEffect() {
 }
 
 async function runVIPCommand(question, answer) {
-  const commands = ["503", "오메란다,얘야", "오징징"];
+  // 오징징 명령어 삭제
+  const commands = ["503", "오메란다,얘야"];
 
   if (!commands.includes(question)) return false;
 
@@ -1374,10 +1375,6 @@ async function runVIPCommand(question, answer) {
   if (question === "오메란다,얘야") {
     answer.textContent = "✨ 오메의 특별한 효과 발동!";
     playVIPEffect();
-  }
-
-  if (question === "오징징") {
-    answer.textContent = "오징징징~ 🦑\n오메가 나타났다!! 도망쳐!!";
   }
 
   await updateVIPStyle();
