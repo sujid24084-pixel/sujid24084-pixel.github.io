@@ -47,7 +47,31 @@ module.exports = async (req, res) => {
     const action = body.action;
     const isAdmin = user.id === ADMIN_ID;
 
-    // 사용자 이름 가져오기
+    const validUserId = value =>
+      typeof value === "string" &&
+      /^[0-9a-f-]{36}$/i.test(value);
+
+    async function supabaseRequest(path, options = {}) {
+      const response = await fetch(
+        `${SUPABASE_URL}${path}`,
+        {
+          ...options,
+          headers: {
+            apikey: SERVICE_KEY,
+            Authorization: `Bearer ${SERVICE_KEY}`,
+            ...(options.headers || {})
+          }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const text = await response.text();
+      return text ? JSON.parse(text) : null;
+    }
+
     function getUsername(account, record = null) {
       return (
         account.user_metadata?.username ||
@@ -58,21 +82,18 @@ module.exports = async (req, res) => {
       );
     }
 
+    // ==============================
     // 접속 상태 기록
-    if (action === "heartbeat") {
-      const username =
-        user.user_metadata?.username ||
-        user.user_metadata?.full_name ||
-        user.user_metadata?.name ||
-        "이름 미등록";
+    // ==============================
 
-      const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/online_users`,
+    if (action === "heartbeat") {
+      const username = getUsername(user);
+
+      await supabaseRequest(
+        "/rest/v1/online_users",
         {
           method: "POST",
           headers: {
-            apikey: SERVICE_KEY,
-            Authorization: `Bearer ${SERVICE_KEY}`,
             "Content-Type": "application/json",
             Prefer: "resolution=merge-duplicates"
           },
@@ -84,28 +105,106 @@ module.exports = async (req, res) => {
         }
       );
 
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      return res.status(200).json({ success: true, isAdmin });
+      return res.status(200).json({
+        success: true,
+        isAdmin
+      });
     }
 
+    // ==============================
+    // 사용자 쪽지 조회
+    // 일반 사용자도 자기 쪽지만 조회 가능
+    // ==============================
+
+    if (action === "getMessages") {
+      const messages = await supabaseRequest(
+        `/rest/v1/admin_messages?select=id,message,created_at,read_at&user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=50`
+      );
+
+      return res.status(200).json({
+        success: true,
+        messages: messages || []
+      });
+    }
+
+    // ==============================
+    // 사용자 쪽지 읽음 처리
+    // ==============================
+
+    if (action === "markMessagesRead") {
+      const messageIds = Array.isArray(body.messageIds)
+        ? body.messageIds.filter(validUserId)
+        : [];
+
+      if (!messageIds.length) {
+        return res.status(400).json({
+          error: "쪽지 ID가 필요합니다."
+        });
+      }
+
+      const idFilter = messageIds
+        .map(id => `"${id}"`)
+        .join(",");
+
+      await supabaseRequest(
+        `/rest/v1/admin_messages?id=in.(${idFilter})&user_id=eq.${encodeURIComponent(user.id)}&read_at=is.null`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify({
+            read_at: new Date().toISOString()
+          })
+        }
+      );
+
+      return res.status(200).json({
+        success: true
+      });
+    }
+
+    // ==============================
     // 관리자 권한 확인
+    // ==============================
+
     if (!isAdmin) {
       return res.status(403).json({
         error: "관리자만 사용할 수 있습니다."
       });
     }
 
-    // 온라인 사용자 목록
-    if (action === "list") {
-      const twoMinutesAgo = new Date(
-        Date.now() - 2 * 60 * 1000
-      ).toISOString();
+    // ==============================
+    // 관리자 쪽지 전송
+    // 온라인 / 오프라인 모두 가능
+    // ==============================
 
-      const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/online_users?select=user_id,username,last_seen&last_seen=gte.${encodeURIComponent(twoMinutesAgo)}&order=last_seen.desc`,
+    if (action === "sendMessage") {
+      const targetUserId = body.userId;
+      const message = String(body.message || "").trim();
+
+      if (!validUserId(targetUserId)) {
+        return res.status(400).json({
+          error: "사용자 ID가 올바르지 않습니다."
+        });
+      }
+
+      if (!message) {
+        return res.status(400).json({
+          error: "쪽지 내용을 입력해 주세요."
+        });
+      }
+
+      if (message.length > 2000) {
+        return res.status(400).json({
+          error: "쪽지는 2000자까지 보낼 수 있습니다."
+        });
+      }
+
+      // 실제 가입된 계정인지 확인
+      const accountResponse = await fetch(
+        `${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(targetUserId)}`,
         {
           headers: {
             apikey: SERVICE_KEY,
@@ -114,17 +213,58 @@ module.exports = async (req, res) => {
         }
       );
 
-      if (!response.ok) {
-        throw new Error(await response.text());
+      if (!accountResponse.ok) {
+        return res.status(404).json({
+          error: "대상 사용자를 찾을 수 없습니다."
+        });
       }
+
+      // 온라인 여부와 관계없이 저장
+      const inserted = await supabaseRequest(
+        "/rest/v1/admin_messages",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Prefer: "return=representation"
+          },
+          body: JSON.stringify({
+            user_id: targetUserId,
+            message
+          })
+        }
+      );
 
       return res.status(200).json({
         success: true,
-        users: await response.json()
+        message: "쪽지를 보냈습니다.",
+        data: inserted?.[0] || null
       });
     }
 
+    // ==============================
+    // 온라인 사용자 목록
+    // ==============================
+
+    if (action === "list") {
+      const twoMinutesAgo = new Date(
+        Date.now() - 2 * 60 * 1000
+      ).toISOString();
+
+      const users = await supabaseRequest(
+        `/rest/v1/online_users?select=user_id,username,last_seen&last_seen=gte.${encodeURIComponent(twoMinutesAgo)}&order=last_seen.desc`
+      );
+
+      return res.status(200).json({
+        success: true,
+        users: users || []
+      });
+    }
+
+    // ==============================
     // 온라인 및 오프라인 사용자 검색
+    // ==============================
+
     if (action === "search") {
       const query = String(body.query || "").trim().toLowerCase();
 
@@ -158,28 +298,15 @@ module.exports = async (req, res) => {
         allUsers = allUsers.concat(batch);
 
         if (batch.length < 100) break;
-
         page++;
       }
 
-      const onlineResponse = await fetch(
-        `${SUPABASE_URL}/rest/v1/online_users?select=user_id,username,last_seen`,
-        {
-          headers: {
-            apikey: SERVICE_KEY,
-            Authorization: `Bearer ${SERVICE_KEY}`
-          }
-        }
+      const onlineRecords = await supabaseRequest(
+        "/rest/v1/online_users?select=user_id,username,last_seen"
       );
 
-      if (!onlineResponse.ok) {
-        throw new Error(await onlineResponse.text());
-      }
-
-      const onlineRecords = await onlineResponse.json();
-
       const onlineMap = new Map(
-        onlineRecords.map(item => [item.user_id, item])
+        (onlineRecords || []).map(item => [item.user_id, item])
       );
 
       const now = Date.now();
@@ -213,35 +340,24 @@ module.exports = async (req, res) => {
       });
     }
 
+    // ==============================
     // 특정 사용자 상세정보
+    // ==============================
+
     if (action === "detail") {
       const targetUserId = body.userId;
 
-      if (
-        typeof targetUserId !== "string" ||
-        !/^[0-9a-f-]{36}$/i.test(targetUserId)
-      ) {
+      if (!validUserId(targetUserId)) {
         return res.status(400).json({
           error: "사용자 ID가 올바르지 않습니다."
         });
       }
 
-      const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/online_users?select=user_id,username,last_seen&user_id=eq.${encodeURIComponent(targetUserId)}`,
-        {
-          headers: {
-            apikey: SERVICE_KEY,
-            Authorization: `Bearer ${SERVICE_KEY}`
-          }
-        }
+      const users = await supabaseRequest(
+        `/rest/v1/online_users?select=user_id,username,last_seen&user_id=eq.${encodeURIComponent(targetUserId)}`
       );
 
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
-
-      const users = await response.json();
-      const target = users[0] || null;
+      const target = users?.[0] || null;
 
       return res.status(200).json({
         success: true,
@@ -256,36 +372,26 @@ module.exports = async (req, res) => {
       });
     }
 
+    // ==============================
     // 특정 사용자 질문 및 답변 기록
+    // ==============================
+
     if (action === "history") {
       const targetUserId = body.userId;
 
-      if (
-        typeof targetUserId !== "string" ||
-        !/^[0-9a-f-]{36}$/i.test(targetUserId)
-      ) {
+      if (!validUserId(targetUserId)) {
         return res.status(400).json({
           error: "사용자 ID가 올바르지 않습니다."
         });
       }
 
-      const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/chat_history?select=question,reply,created_at,conversation_id&user_id=eq.${encodeURIComponent(targetUserId)}&order=created_at.desc&limit=100`,
-        {
-          headers: {
-            apikey: SERVICE_KEY,
-            Authorization: `Bearer ${SERVICE_KEY}`
-          }
-        }
+      const history = await supabaseRequest(
+        `/rest/v1/chat_history?select=question,reply,created_at,conversation_id&user_id=eq.${encodeURIComponent(targetUserId)}&order=created_at.desc&limit=100`
       );
-
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
 
       return res.status(200).json({
         success: true,
-        history: await response.json()
+        history: history || []
       });
     }
 
