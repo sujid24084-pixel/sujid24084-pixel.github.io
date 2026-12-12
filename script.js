@@ -1900,6 +1900,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 startPresence();
   if (window.omeDB) {
     window.omeDB.auth.onAuthStateChange(async () => {
+      startPresence();
       historyLoadedFor = null;
       currentConversationId = null;
 
