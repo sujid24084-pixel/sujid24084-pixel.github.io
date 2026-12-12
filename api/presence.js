@@ -5,7 +5,6 @@ module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
   if (req.method === "OPTIONS") {
-    
     return res.status(200).end();
   }
 
@@ -80,14 +79,15 @@ module.exports = async (req, res) => {
       return res.status(200).json({ success: true, isAdmin });
     }
 
-    // 관리자만 접속자 목록 조회
-    if (action === "list") {
-      if (!isAdmin) {
-        return res.status(403).json({
-          error: "관리자만 사용할 수 있습니다."
-        });
-      }
+    // 관리자 권한 확인
+    if (!isAdmin) {
+      return res.status(403).json({
+        error: "관리자만 사용할 수 있습니다."
+      });
+    }
 
+    // 온라인 사용자 목록
+    if (action === "list") {
       const twoMinutesAgo = new Date(
         Date.now() - 2 * 60 * 1000
       ).toISOString();
@@ -106,22 +106,110 @@ module.exports = async (req, res) => {
         throw new Error(await response.text());
       }
 
-      const users = await response.json();
-
       return res.status(200).json({
         success: true,
-        users
+        users: await response.json()
       });
     }
 
-    // 관리자만 특정 사용자의 마지막 접속 시간 조회
-    if (action === "detail") {
-      if (!isAdmin) {
-        return res.status(403).json({
-          error: "관리자만 사용할 수 있습니다."
+    // 온라인 및 오프라인 사용자 검색
+    if (action === "search") {
+      const query = String(body.query || "").trim().toLowerCase();
+
+      if (query.length < 1) {
+        return res.status(400).json({
+          error: "검색어를 입력해 주세요."
         });
       }
 
+      // 가입된 사용자 전체 조회
+      let allUsers = [];
+      let page = 1;
+
+      while (page <= 100) {
+        const response = await fetch(
+          `${SUPABASE_URL}/auth/v1/admin/users?page=${page}&per_page=100`,
+          {
+            headers: {
+              apikey: SERVICE_KEY,
+              Authorization: `Bearer ${SERVICE_KEY}`
+            }
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
+
+        const data = await response.json();
+        const batch = data.users || [];
+
+        allUsers = allUsers.concat(batch);
+
+        if (batch.length < 100) break;
+
+        page++;
+      }
+
+      // 마지막 접속 기록 조회
+      const onlineResponse = await fetch(
+        `${SUPABASE_URL}/rest/v1/online_users?select=user_id,username,last_seen`,
+        {
+          headers: {
+            apikey: SERVICE_KEY,
+            Authorization: `Bearer ${SERVICE_KEY}`
+          }
+        }
+      );
+
+      if (!onlineResponse.ok) {
+        throw new Error(await onlineResponse.text());
+      }
+
+      const onlineRecords = await onlineResponse.json();
+      const onlineMap = new Map(
+        onlineRecords.map(item => [item.user_id, item])
+      );
+
+      const now = Date.now();
+
+      const results = allUsers
+        .map(account => {
+          const email = account.email || "";
+          const username =
+            account.user_metadata?.username ||
+            account.user_metadata?.full_name ||
+            account.user_metadata?.name ||
+            email.split("@")[0] ||
+            "사용자";
+
+          const record = onlineMap.get(account.id);
+          const lastSeen = record?.last_seen || null;
+
+          return {
+            user_id: account.id,
+            username,
+            email,
+            last_seen: lastSeen,
+            isOnline: lastSeen
+              ? now - new Date(lastSeen).getTime() < 2 * 60 * 1000
+              : false
+          };
+        })
+        .filter(account =>
+          account.username.toLowerCase().includes(query) ||
+          account.email.toLowerCase().includes(query)
+        )
+        .slice(0, 50);
+
+      return res.status(200).json({
+        success: true,
+        users: results
+      });
+    }
+
+    // 특정 사용자 상세정보
+    if (action === "detail") {
       const targetUserId = body.userId;
 
       if (
@@ -148,20 +236,23 @@ module.exports = async (req, res) => {
       }
 
       const users = await response.json();
+      const target = users[0] || null;
 
       return res.status(200).json({
         success: true,
-        user: users[0] || null
+        user: target
+          ? {
+              ...target,
+              isOnline:
+                Date.now() - new Date(target.last_seen).getTime() <
+                2 * 60 * 1000
+            }
+          : null
       });
     }
-    // 관리자 전용 사용자 질문 기록 조회
-    if (action === "history") {
-      if (!isAdmin) {
-        return res.status(403).json({
-          error: "관리자만 사용할 수 있습니다."
-        });
-      }
 
+    // 특정 사용자 질문 및 답변 기록
+    if (action === "history") {
       const targetUserId = body.userId;
 
       if (
@@ -187,13 +278,12 @@ module.exports = async (req, res) => {
         throw new Error(await response.text());
       }
 
-      const history = await response.json();
-
       return res.status(200).json({
         success: true,
-        history
+        history: await response.json()
       });
     }
+
     return res.status(400).json({
       error: "잘못된 요청입니다."
     });
