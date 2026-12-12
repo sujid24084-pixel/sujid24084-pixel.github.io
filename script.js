@@ -2165,6 +2165,8 @@ async function searchUsers() {
 // ==============================
 
 async function openUserDetail(user) {
+  
+async function openUserDetail(user) {
   const old = document.getElementById("user-detail-screen");
   if (old) old.remove();
 
@@ -2212,6 +2214,67 @@ async function openUserDetail(user) {
     ? "🟢 현재 온라인"
     : "⚫ 오프라인";
 
+  // 관리자 쪽지 작성창
+  const messageTitle = document.createElement("h2");
+  messageTitle.textContent = "📨 사용자에게 쪽지 보내기";
+
+  const messageInput = document.createElement("textarea");
+  messageInput.placeholder = "보낼 쪽지를 입력해 줘...";
+  messageInput.style.cssText = `
+    width:100%;
+    min-height:110px;
+    padding:12px;
+    box-sizing:border-box;
+    border-radius:12px;
+    background:#1b1530;
+    color:white;
+    border:1px solid #9b70e8;
+    font-size:15px;
+  `;
+
+  const sendMessageButton = document.createElement("button");
+  sendMessageButton.textContent = "📨 쪽지 보내기";
+  sendMessageButton.style.cssText = `
+    width:100%;
+    padding:13px;
+    margin-top:8px;
+    border:0;
+    border-radius:10px;
+    background:#8048d8;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+  `;
+
+  const messageStatus = document.createElement("p");
+
+  sendMessageButton.onclick = async () => {
+    const message = messageInput.value.trim();
+
+    if (!message) {
+      messageStatus.textContent = "쪽지 내용을 입력해 줘.";
+      return;
+    }
+
+    sendMessageButton.disabled = true;
+    messageStatus.textContent = "쪽지 보내는 중...";
+
+    try {
+      await presenceRequest("sendMessage", {
+        userId: user.user_id,
+        message: "관리자(ome083): " + message
+      });
+
+      messageStatus.textContent = "✅ 쪽지를 보냈어!";
+      messageInput.value = "";
+
+    } catch (error) {
+      messageStatus.textContent = "❌ 전송 실패: " + error.message;
+    } finally {
+      sendMessageButton.disabled = false;
+    }
+  };
+
   const historyTitle = document.createElement("h2");
   historyTitle.textContent = "💬 질문 및 답변 기록";
 
@@ -2224,6 +2287,10 @@ async function openUserDetail(user) {
     title,
     email,
     status,
+    messageTitle,
+    messageInput,
+    sendMessageButton,
+    messageStatus,
     historyTitle,
     historyBox
   );
@@ -2240,7 +2307,6 @@ async function openUserDetail(user) {
 
     if (!records.length) {
       historyBox.textContent = "아직 질문 기록이 없어.";
-      return;
     }
 
     records.forEach(record => {
@@ -2266,6 +2332,7 @@ async function openUserDetail(user) {
     historyBox.textContent = "기록 조회 오류: " + error.message;
   }
 }
+
 function startPresence() {
   if (presenceInterval) clearInterval(presenceInterval);
 
