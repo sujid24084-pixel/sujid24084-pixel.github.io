@@ -1901,6 +1901,7 @@ startPresence();
   if (window.omeDB) {
     window.omeDB.auth.onAuthStateChange(async () => {
       startPresence();
+        startAdminMessages();
       historyLoadedFor = null;
       currentConversationId = null;
 
@@ -1915,7 +1916,81 @@ startPresence();
 
 let presenceInterval = null;
 let presenceBusy = false;
+// ==============================
+// 관리자 쪽지 알림
+// ==============================
 
+let messageInterval = null;
+let messageBusy = false;
+
+function showAdminMessage(message) {
+  const box = document.createElement("div");
+
+  box.textContent = message;
+  box.style.cssText = `
+    position:fixed;
+    top:20px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:1000000;
+    width:calc(100% - 40px);
+    max-width:420px;
+    padding:18px;
+    box-sizing:border-box;
+    color:white;
+    background:#211238;
+    border:2px solid #b56cff;
+    border-radius:16px;
+    box-shadow:0 0 12px #a855f7, 0 0 30px #9333ea;
+    font-size:16px;
+    font-weight:bold;
+    animation:omeMessageIn .45s ease-out;
+    overflow-wrap:anywhere;
+  `;
+
+  document.body.appendChild(box);
+
+  setTimeout(() => {
+    box.style.transition = "opacity .5s, transform .5s";
+    box.style.opacity = "0";
+    box.style.transform = "translate(-50%, -15px)";
+
+    setTimeout(() => box.remove(), 500);
+  }, 10000);
+}
+
+async function checkAdminMessages() {
+  if (messageBusy) return;
+
+  messageBusy = true;
+
+  try {
+    const result = await presenceRequest("getMessages");
+    const messages = result.messages || [];
+
+    if (!messages.length) return;
+
+    messages.forEach(item => {
+      showAdminMessage(item.message);
+    });
+
+    await presenceRequest("markMessagesRead", {
+      messageIds: messages.map(item => item.id)
+    });
+
+  } catch (error) {
+    console.error("쪽지 확인 오류:", error.message);
+  } finally {
+    messageBusy = false;
+  }
+}
+
+function startAdminMessages() {
+  if (messageInterval) clearInterval(messageInterval);
+
+  checkAdminMessages();
+  messageInterval = setInterval(checkAdminMessages, 10000);
+}
 async function presenceRequest(action, extra = {}) {
   const { data } = await window.omeDB.auth.getSession();
   const token = data.session?.access_token;
