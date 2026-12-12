@@ -2131,7 +2131,67 @@ async function loadOnlineUsers() {
   }
 }
 
+// ==============================
+// 전체 사용자 검색 (온라인 + 오프라인)
+// ==============================
 
+async function searchUsers() {
+  const input = document.getElementById("user-search");
+  const box = document.getElementById("user-search-results");
+
+  if (!input || !box) return;
+
+  const query = input.value.trim();
+
+  if (!query) {
+    box.textContent = "검색할 아이디 또는 이메일을 입력해 줘.";
+    return;
+  }
+
+  box.textContent = "🔍 사용자 검색 중...";
+
+  try {
+    const result = await presenceRequest("search", { query });
+    const users = result.users || [];
+
+    box.textContent = "";
+
+    if (!users.length) {
+      box.textContent = "검색 결과가 없어.";
+      return;
+    }
+
+    users.forEach(user => {
+      const item = document.createElement("div");
+
+      item.style.cssText =
+        "padding:12px;margin-top:8px;background:#eee5ff;border-radius:10px;cursor:pointer;";
+
+      const name = document.createElement("b");
+      name.textContent =
+        (user.isOnline ? "🟢 " : "⚫ ") + user.username;
+
+      const email = document.createElement("p");
+      email.textContent = user.email || "이메일 정보 없음";
+
+      const status = document.createElement("p");
+      status.textContent = user.isOnline
+        ? "현재 온라인"
+        : "오프라인";
+
+      item.append(name, email, status);
+
+      item.onclick = () => {
+        openUserDetail(user);
+      };
+
+      box.appendChild(item);
+    });
+
+  } catch (error) {
+    box.textContent = "검색 오류: " + error.message;
+  }
+}
 function startPresence() {
   if (presenceInterval) clearInterval(presenceInterval);
 
