@@ -2192,6 +2192,112 @@ async function searchUsers() {
     box.textContent = "검색 오류: " + error.message;
   }
 }
+// ==============================
+// 사용자 상세정보 화면
+// ==============================
+
+async function openUserDetail(user) {
+  const old = document.getElementById("user-detail-screen");
+  if (old) old.remove();
+
+  const screen = document.createElement("div");
+  screen.id = "user-detail-screen";
+
+  screen.style.cssText = `
+    position:fixed;
+    inset:0;
+    z-index:99999;
+    background:#100d20;
+    color:white;
+    overflow-y:auto;
+    padding:20px;
+    box-sizing:border-box;
+  `;
+
+  const style = document.createElement("style");
+  style.textContent = `
+    #user-detail-screen .detail-card {
+      background:#241b3b;
+      border:1px solid #7652a8;
+      border-radius:14px;
+      padding:14px;
+      margin-top:12px;
+      box-shadow:0 0 14px #7545a855;
+      overflow-wrap:anywhere;
+    }
+  `;
+
+  const close = document.createElement("button");
+  close.textContent = "← 돌아가기";
+  close.style.cssText =
+    "padding:12px;border:0;border-radius:10px;background:#7044b8;color:white;font-weight:bold;";
+  close.onclick = () => screen.remove();
+
+  const title = document.createElement("h1");
+  title.textContent = "👤 " + (user.username || "이름 미등록");
+
+  const email = document.createElement("p");
+  email.textContent = "📧 " + (user.email || "이메일 정보 없음");
+
+  const status = document.createElement("p");
+  status.textContent = user.isOnline
+    ? "🟢 현재 온라인"
+    : "⚫ 오프라인";
+
+  const historyTitle = document.createElement("h2");
+  historyTitle.textContent = "💬 질문 및 답변 기록";
+
+  const historyBox = document.createElement("div");
+  historyBox.textContent = "기록 불러오는 중...";
+
+  screen.append(
+    style,
+    close,
+    title,
+    email,
+    status,
+    historyTitle,
+    historyBox
+  );
+
+  document.body.appendChild(screen);
+
+  try {
+    const result = await presenceRequest("history", {
+      userId: user.user_id
+    });
+
+    const records = result.history || [];
+    historyBox.textContent = "";
+
+    if (!records.length) {
+      historyBox.textContent = "아직 질문 기록이 없어.";
+      return;
+    }
+
+    records.forEach(record => {
+      const card = document.createElement("div");
+      card.className = "detail-card";
+
+      const question = document.createElement("p");
+      question.textContent = "🙋 질문: " + record.question;
+
+      const reply = document.createElement("p");
+      reply.textContent = "🤖 오메 답변: " + record.reply;
+
+      const time = document.createElement("small");
+      time.textContent = record.created_at
+        ? new Date(record.created_at).toLocaleString("ko-KR")
+        : "";
+
+      card.append(question, reply, time);
+      historyBox.appendChild(card);
+    });
+
+  } catch (error) {
+    historyBox.textContent = "기록 조회 오류: " + error.message;
+  }
+}
 function startPresence() {
   if (presenceInterval) clearInterval(presenceInterval);
 
