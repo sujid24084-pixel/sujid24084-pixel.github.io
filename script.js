@@ -1953,11 +1953,20 @@ async function sendPresence() {
     }
 
     if (result.isAdmin) await loadOnlineUsers();
-  } catch (error) {
-    console.error("접속 상태 오류:", error.message);
-  } finally {
-    presenceBusy = false;
+} catch (error) {
+  const panel = document.getElementById("admin-panel");
+  const count = document.getElementById("online-count");
+
+  if (panel) panel.style.display = "block";
+
+  if (count) {
+    count.textContent = "접속 상태 오류: " + error.message;
   }
+
+  console.error("접속 상태 오류:", error.message);
+} finally {
+  presenceBusy = false;
+}
 }
 
 async function loadOnlineUsers() {
