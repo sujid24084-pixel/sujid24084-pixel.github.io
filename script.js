@@ -2125,15 +2125,21 @@ async function loadOnlineUsers() {
 
         const historyBox = document.createElement("div");
 
-        screen.append(
-          style,
-          close,
-          header,
-          title,
-          status,
-          historyTitle,
-          historyBox
-        );
+          screen.append(
+    style,
+    close,
+    title,
+    email,
+    status,
+
+    messageTitle,
+    messageInput,
+    sendMessageButton,
+    messageStatus,
+
+    historyTitle,
+    historyBox
+  );
 
         document.body.appendChild(screen);
 
