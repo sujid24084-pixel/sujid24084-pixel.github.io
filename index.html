@@ -213,6 +213,21 @@ textarea {
 <div id="admin-panel" style="display:none;background:white;padding:12px;border-radius:12px;margin-top:10px;">
   <h3>👑 관리자 접속 현황</h3>
   <p id="online-count">접속자 확인 중...</p>
+  <div style="margin:12px 0;">
+  <input
+    id="user-search"
+    type="text"
+    placeholder="사용자 이름 또는 이메일 검색"
+    style="width:100%;padding:12px;border-radius:10px;box-sizing:border-box;"
+  >
+
+  <button onclick="searchUsers()"
+    style="width:100%;padding:12px;margin-top:6px;background:#7044b8;color:white;border:0;border-radius:10px;">
+    🔍 사용자 검색
+  </button>
+
+  <div id="user-search-results"></div>
+  </div>
   <button onclick="loadOnlineUsers()">🔄 새로고침</button>
   <div id="online-users"></div>
 </div>
