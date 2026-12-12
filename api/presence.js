@@ -47,12 +47,24 @@ module.exports = async (req, res) => {
     const action = body.action;
     const isAdmin = user.id === ADMIN_ID;
 
+    // 사용자 이름 가져오기
+    function getUsername(account, record = null) {
+      return (
+        account.user_metadata?.username ||
+        account.user_metadata?.full_name ||
+        account.user_metadata?.name ||
+        record?.username ||
+        "이름 미등록"
+      );
+    }
+
     // 접속 상태 기록
     if (action === "heartbeat") {
       const username =
         user.user_metadata?.username ||
-        user.email?.split("@")[0] ||
-        "사용자";
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        "이름 미등록";
 
       const response = await fetch(
         `${SUPABASE_URL}/rest/v1/online_users`,
@@ -116,13 +128,12 @@ module.exports = async (req, res) => {
     if (action === "search") {
       const query = String(body.query || "").trim().toLowerCase();
 
-      if (query.length < 1) {
+      if (!query) {
         return res.status(400).json({
           error: "검색어를 입력해 주세요."
         });
       }
 
-      // 가입된 사용자 전체 조회
       let allUsers = [];
       let page = 1;
 
@@ -151,7 +162,6 @@ module.exports = async (req, res) => {
         page++;
       }
 
-      // 마지막 접속 기록 조회
       const onlineResponse = await fetch(
         `${SUPABASE_URL}/rest/v1/online_users?select=user_id,username,last_seen`,
         {
@@ -167,6 +177,7 @@ module.exports = async (req, res) => {
       }
 
       const onlineRecords = await onlineResponse.json();
+
       const onlineMap = new Map(
         onlineRecords.map(item => [item.user_id, item])
       );
@@ -175,15 +186,9 @@ module.exports = async (req, res) => {
 
       const results = allUsers
         .map(account => {
-          const email = account.email || "";
-          const username =
-            account.user_metadata?.username ||
-            account.user_metadata?.full_name ||
-            account.user_metadata?.name ||
-            email.split("@")[0] ||
-            "사용자";
-
           const record = onlineMap.get(account.id);
+          const username = getUsername(account, record);
+          const email = account.email || "";
           const lastSeen = record?.last_seen || null;
 
           return {
