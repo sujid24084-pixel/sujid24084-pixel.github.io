@@ -1969,6 +1969,7 @@ async function sendPresence() {
 }
 }
 
+
 async function loadOnlineUsers() {
   const count = document.getElementById("online-count");
   const box = document.getElementById("online-users");
@@ -1988,6 +1989,66 @@ async function loadOnlineUsers() {
       box.textContent = "현재 접속 중인 사용자가 없어.";
       return;
     }
+
+    users.forEach(user => {
+      const item = document.createElement("div");
+
+      item.style.cssText =
+        "padding:10px;margin-top:7px;background:#e5fff6;border-radius:9px;cursor:pointer;";
+
+      const name = document.createElement("b");
+      name.textContent = "🟢 " + user.username;
+
+      const date = document.createElement("p");
+      date.textContent =
+        "마지막 접속: " +
+        new Date(user.last_seen).toLocaleString("ko-KR");
+
+      const detail = document.createElement("div");
+      detail.style.cssText =
+        "display:none;margin-top:10px;padding:10px;background:white;border-radius:8px;";
+
+      item.append(name, date, detail);
+
+      item.addEventListener("click", async () => {
+        if (detail.style.display === "block") {
+          detail.style.display = "none";
+          return;
+        }
+
+        detail.style.display = "block";
+        detail.textContent = "상세 정보 불러오는 중...";
+
+        try {
+          const info = await presenceRequest("detail", {
+            userId: user.user_id
+          });
+
+          detail.textContent = "";
+
+          if (!info.user) {
+            detail.textContent = "접속 기록을 찾을 수 없어.";
+            return;
+          }
+
+          const lastSeen = document.createElement("p");
+          lastSeen.textContent =
+            "🕒 마지막 접속: " +
+            new Date(info.user.last_seen).toLocaleString("ko-KR");
+
+          detail.appendChild(lastSeen);
+        } catch (error) {
+          detail.textContent = "상세 정보 오류: " + error.message;
+        }
+      });
+
+      box.appendChild(item);
+    });
+  } catch (error) {
+    count.textContent = "접속자 조회 실패";
+    box.textContent = error.message;
+  }
+}
 
     users.forEach(user => {
       const item = document.createElement("div");
