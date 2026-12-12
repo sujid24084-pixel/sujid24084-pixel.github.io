@@ -2057,7 +2057,69 @@ async function loadOnlineUsers() {
 
         const status = document.createElement("p");
         status.textContent = "상세 정보 불러오는 중...";
+  // ==============================
+  // 관리자 쪽지 보내기
+  // ==============================
 
+  const messageTitle = document.createElement("h2");
+  messageTitle.textContent = "📨 사용자에게 쪽지 보내기";
+
+  const messageInput = document.createElement("textarea");
+  messageInput.placeholder = "보낼 쪽지를 입력해 줘...";
+  messageInput.style.cssText = `
+    width:100%;
+    min-height:110px;
+    padding:12px;
+    box-sizing:border-box;
+    border-radius:12px;
+    background:#1b1530;
+    color:white;
+    border:1px solid #9b70e8;
+    font-size:15px;
+  `;
+
+  const sendMessageButton = document.createElement("button");
+  sendMessageButton.textContent = "📨 쪽지 보내기";
+  sendMessageButton.style.cssText = `
+    width:100%;
+    padding:13px;
+    margin-top:8px;
+    border:0;
+    border-radius:10px;
+    background:#8048d8;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+  `;
+
+  const messageStatus = document.createElement("p");
+
+  sendMessageButton.onclick = async () => {
+    const message = messageInput.value.trim();
+
+    if (!message) {
+      messageStatus.textContent = "쪽지 내용을 입력해 줘.";
+      return;
+    }
+
+    sendMessageButton.disabled = true;
+    messageStatus.textContent = "쪽지 보내는 중...";
+
+    try {
+      await presenceRequest("sendMessage", {
+        userId: user.user_id,
+        message
+      });
+
+      messageStatus.textContent = "✅ 쪽지를 보냈어!";
+      messageInput.value = "";
+
+    } catch (error) {
+      messageStatus.textContent = "❌ 전송 실패: " + error.message;
+    } finally {
+      sendMessageButton.disabled = false;
+    }
+  };
         const historyTitle = document.createElement("h2");
         historyTitle.textContent = "💬 질문 및 답변 기록";
 
