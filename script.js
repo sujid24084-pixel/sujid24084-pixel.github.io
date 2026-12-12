@@ -2050,28 +2050,6 @@ async function loadOnlineUsers() {
   }
 }
 
-    users.forEach(user => {
-      const item = document.createElement("div");
-      item.style.cssText =
-        "padding:10px;margin-top:7px;background:#e5fff6;border-radius:9px;";
-
-      const name = document.createElement("b");
-      name.textContent = "🟢 " + user.username;
-
-      const date = document.createElement("p");
-      date.textContent =
-        "마지막 접속: " +
-        new Date(user.last_seen).toLocaleString("ko-KR");
-
-      item.append(name, date);
-      box.appendChild(item);
-    });
-  } catch (error) {
-    count.textContent = "접속자 조회 실패";
-    box.textContent = error.message;
-  }
-}
-
 function startPresence() {
   if (presenceInterval) clearInterval(presenceInterval);
 
