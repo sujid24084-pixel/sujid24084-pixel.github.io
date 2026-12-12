@@ -1970,6 +1970,7 @@ async function sendPresence() {
 }
 
 
+
 async function loadOnlineUsers() {
   const count = document.getElementById("online-count");
   const box = document.getElementById("online-users");
@@ -1994,7 +1995,7 @@ async function loadOnlineUsers() {
       const item = document.createElement("div");
 
       item.style.cssText =
-        "padding:10px;margin-top:7px;background:#e5fff6;border-radius:9px;cursor:pointer;";
+        "padding:12px;margin-top:8px;background:#e5fff6;border-radius:10px;cursor:pointer;";
 
       const name = document.createElement("b");
       name.textContent = "🟢 " + user.username;
@@ -2004,51 +2005,132 @@ async function loadOnlineUsers() {
         "마지막 접속: " +
         new Date(user.last_seen).toLocaleString("ko-KR");
 
-      const detail = document.createElement("div");
-      detail.style.cssText =
-        "display:none;margin-top:10px;padding:10px;background:white;border-radius:8px;";
-
-      item.append(name, date, detail);
+      item.append(name, date);
 
       item.addEventListener("click", async () => {
-        if (detail.style.display === "block") {
-          detail.style.display = "none";
-          return;
-        }
+        const old = document.getElementById("user-detail-screen");
+        if (old) old.remove();
 
-        detail.style.display = "block";
-        detail.textContent = "상세 정보 불러오는 중...";
+        const screen = document.createElement("div");
+        screen.id = "user-detail-screen";
+
+        screen.style.cssText = `
+          position:fixed;
+          inset:0;
+          z-index:99999;
+          background:#100d20;
+          color:white;
+          overflow-y:auto;
+          padding:20px;
+          box-sizing:border-box;
+          animation:omeDetailIn .3s ease;
+        `;
+
+        const style = document.createElement("style");
+        style.textContent = `
+          @keyframes omeDetailIn {
+            from {opacity:0; transform:translateY(15px);}
+            to {opacity:1; transform:translateY(0);}
+          }
+          #user-detail-screen .detail-card {
+            background:#241b3b;
+            border:1px solid #7652a8;
+            border-radius:14px;
+            padding:14px;
+            margin-top:12px;
+            box-shadow:0 0 14px #7545a855;
+          }
+        `;
+
+        const header = document.createElement("h2");
+        header.textContent = "👤 사용자 상세정보";
+
+        const close = document.createElement("button");
+        close.textContent = "← 접속자 목록으로";
+        close.style.cssText =
+          "padding:12px;border:0;border-radius:10px;background:#7044b8;color:white;font-weight:bold;";
+
+        close.onclick = () => screen.remove();
+
+        const title = document.createElement("h1");
+        title.textContent = "🟢 " + user.username;
+
+        const status = document.createElement("p");
+        status.textContent = "상세 정보 불러오는 중...";
+
+        const historyTitle = document.createElement("h2");
+        historyTitle.textContent = "💬 질문 및 답변 기록";
+
+        const historyBox = document.createElement("div");
+
+        screen.append(
+          style,
+          close,
+          header,
+          title,
+          status,
+          historyTitle,
+          historyBox
+        );
+
+        document.body.appendChild(screen);
 
         try {
           const info = await presenceRequest("detail", {
             userId: user.user_id
           });
 
-          detail.textContent = "";
-
-          if (!info.user) {
-            detail.textContent = "접속 기록을 찾을 수 없어.";
-            return;
+          if (info.user) {
+            status.textContent =
+              "🕒 마지막 접속: " +
+              new Date(info.user.last_seen).toLocaleString("ko-KR");
+          } else {
+            status.textContent = "접속 기록을 찾을 수 없어.";
           }
 
-          const lastSeen = document.createElement("p");
-          lastSeen.textContent =
-            "🕒 마지막 접속: " +
-            new Date(info.user.last_seen).toLocaleString("ko-KR");
+          const historyResult = await presenceRequest("history", {
+            userId: user.user_id
+          });
 
-          detail.appendChild(lastSeen);
+          const records = historyResult.history || [];
+
+          if (!records.length) {
+            historyBox.textContent = "아직 질문 기록이 없어.";
+          }
+
+          records.forEach(record => {
+            const card = document.createElement("div");
+            card.className = "detail-card";
+
+            const question = document.createElement("p");
+            question.textContent = "🙋 질문: " + record.question;
+
+            const reply = document.createElement("p");
+            reply.textContent = "🤖 오메 답변: " + record.reply;
+
+            const time = document.createElement("small");
+            time.textContent = record.created_at
+              ? new Date(record.created_at).toLocaleString("ko-KR")
+              : "";
+
+            card.append(question, reply, time);
+            historyBox.appendChild(card);
+          });
+
         } catch (error) {
-          detail.textContent = "상세 정보 오류: " + error.message;
+          status.textContent = "정보 조회 오류: " + error.message;
         }
       });
 
       box.appendChild(item);
     });
+
   } catch (error) {
     count.textContent = "접속자 조회 실패";
     box.textContent = error.message;
   }
 }
+
 
 function startPresence() {
   if (presenceInterval) clearInterval(presenceInterval);
