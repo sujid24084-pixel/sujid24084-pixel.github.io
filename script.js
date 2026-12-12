@@ -2043,9 +2043,6 @@ async function sendPresence() {
   presenceBusy = false;
 }
 }
-
-
-
 async function loadOnlineUsers() {
   const count = document.getElementById("online-count");
   const box = document.getElementById("online-users");
@@ -2082,188 +2079,9 @@ async function loadOnlineUsers() {
 
       item.append(name, date);
 
-      item.addEventListener("click", async () => {
-        const old = document.getElementById("user-detail-screen");
-        if (old) old.remove();
-
-        const screen = document.createElement("div");
-        screen.id = "user-detail-screen";
-
-        screen.style.cssText = `
-          position:fixed;
-          inset:0;
-          z-index:99999;
-          background:#100d20;
-          color:white;
-          overflow-y:auto;
-          padding:20px;
-          box-sizing:border-box;
-          animation:omeDetailIn .3s ease;
-        `;
-
-        const style = document.createElement("style");
-        style.textContent = `
-          @keyframes omeDetailIn {
-            from {opacity:0; transform:translateY(15px);}
-            to {opacity:1; transform:translateY(0);}
-          }
-          #user-detail-screen .detail-card {
-            background:#241b3b;
-            border:1px solid #7652a8;
-            border-radius:14px;
-            padding:14px;
-            margin-top:12px;
-            box-shadow:0 0 14px #7545a855;
-          }
-        `;
-
-        const header = document.createElement("h2");
-        header.textContent = "👤 사용자 상세정보";
-
-        const close = document.createElement("button");
-        close.textContent = "← 접속자 목록으로";
-        close.style.cssText =
-          "padding:12px;border:0;border-radius:10px;background:#7044b8;color:white;font-weight:bold;";
-
-        close.onclick = () => screen.remove();
-
-        const title = document.createElement("h1");
-        title.textContent = "🟢 " + user.username;
-
-        const status = document.createElement("p");
-        status.textContent = "상세 정보 불러오는 중...";
-  // ==============================
-  // 관리자 쪽지 보내기
-  // ==============================
-
-  const messageTitle = document.createElement("h2");
-  messageTitle.textContent = "📨 사용자에게 쪽지 보내기";
-
-  const messageInput = document.createElement("textarea");
-  messageInput.placeholder = "보낼 쪽지를 입력해 줘...";
-  messageInput.style.cssText = `
-    width:100%;
-    min-height:110px;
-    padding:12px;
-    box-sizing:border-box;
-    border-radius:12px;
-    background:#1b1530;
-    color:white;
-    border:1px solid #9b70e8;
-    font-size:15px;
-  `;
-
-  const sendMessageButton = document.createElement("button");
-  sendMessageButton.textContent = "📨 쪽지 보내기";
-  sendMessageButton.style.cssText = `
-    width:100%;
-    padding:13px;
-    margin-top:8px;
-    border:0;
-    border-radius:10px;
-    background:#8048d8;
-    color:white;
-    font-weight:bold;
-    cursor:pointer;
-  `;
-
-  const messageStatus = document.createElement("p");
-
-  sendMessageButton.onclick = async () => {
-    const message = messageInput.value.trim();
-
-    if (!message) {
-      messageStatus.textContent = "쪽지 내용을 입력해 줘.";
-      return;
-    }
-
-    sendMessageButton.disabled = true;
-    messageStatus.textContent = "쪽지 보내는 중...";
-
-    try {
-      await presenceRequest("sendMessage", {
-        userId: user.user_id,
-        message
-      });
-
-      messageStatus.textContent = "✅ 쪽지를 보냈어!";
-      messageInput.value = "";
-
-    } catch (error) {
-      messageStatus.textContent = "❌ 전송 실패: " + error.message;
-    } finally {
-      sendMessageButton.disabled = false;
-    }
-  };
-        const historyTitle = document.createElement("h2");
-        historyTitle.textContent = "💬 질문 및 답변 기록";
-
-        const historyBox = document.createElement("div");
-
-          screen.append(
-    style,
-    close,
-    title,
-    email,
-    status,
-
-    messageTitle,
-    messageInput,
-    sendMessageButton,
-    messageStatus,
-
-    historyTitle,
-    historyBox
-  );
-
-        document.body.appendChild(screen);
-
-        try {
-          const info = await presenceRequest("detail", {
-            userId: user.user_id
-          });
-
-          if (info.user) {
-            status.textContent =
-              "🕒 마지막 접속: " +
-              new Date(info.user.last_seen).toLocaleString("ko-KR");
-          } else {
-            status.textContent = "접속 기록을 찾을 수 없어.";
-          }
-
-          const historyResult = await presenceRequest("history", {
-            userId: user.user_id
-          });
-
-          const records = historyResult.history || [];
-
-          if (!records.length) {
-            historyBox.textContent = "아직 질문 기록이 없어.";
-          }
-
-          records.forEach(record => {
-            const card = document.createElement("div");
-            card.className = "detail-card";
-
-            const question = document.createElement("p");
-            question.textContent = "🙋 질문: " + record.question;
-
-            const reply = document.createElement("p");
-            reply.textContent = "🤖 오메 답변: " + record.reply;
-
-            const time = document.createElement("small");
-            time.textContent = record.created_at
-              ? new Date(record.created_at).toLocaleString("ko-KR")
-              : "";
-
-            card.append(question, reply, time);
-            historyBox.appendChild(card);
-          });
-
-        } catch (error) {
-          status.textContent = "정보 조회 오류: " + error.message;
-        }
-      });
+      item.onclick = () => {
+        openUserDetail(user);
+      };
 
       box.appendChild(item);
     });
@@ -2274,6 +2092,13 @@ async function loadOnlineUsers() {
   }
 }
 
+
+
+        
+  
+
+  
+    
 // ==============================
 // 전체 사용자 검색 (온라인 + 오프라인)
 // ==============================
