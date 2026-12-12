@@ -2164,7 +2164,7 @@ async function searchUsers() {
 // 사용자 상세정보 화면
 // ==============================
 
-async function openUserDetail(user) {
+
   
 async function openUserDetail(user) {
   const old = document.getElementById("user-detail-screen");
