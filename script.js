@@ -1916,7 +1916,7 @@ startPresence();
 let presenceInterval = null;
 let presenceBusy = false;
 
-async function presenceRequest(action) {
+async function presenceRequest(action, extra = {}) {
   const { data } = await window.omeDB.auth.getSession();
   const token = data.session?.access_token;
 
@@ -1928,7 +1928,7 @@ async function presenceRequest(action) {
       "Content-Type": "application/json",
       Authorization: "Bearer " + token
     },
-    body: JSON.stringify({ action })
+    body: JSON.stringify({ action, ...extra })
   });
 
   const result = await response.json();
