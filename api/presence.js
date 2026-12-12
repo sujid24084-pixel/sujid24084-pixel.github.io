@@ -5,6 +5,7 @@ module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
   if (req.method === "OPTIONS") {
+    
     return res.status(200).end();
   }
 
@@ -153,7 +154,46 @@ module.exports = async (req, res) => {
         user: users[0] || null
       });
     }
+    // 관리자 전용 사용자 질문 기록 조회
+    if (action === "history") {
+      if (!isAdmin) {
+        return res.status(403).json({
+          error: "관리자만 사용할 수 있습니다."
+        });
+      }
 
+      const targetUserId = body.userId;
+
+      if (
+        typeof targetUserId !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(targetUserId)
+      ) {
+        return res.status(400).json({
+          error: "사용자 ID가 올바르지 않습니다."
+        });
+      }
+
+      const response = await fetch(
+        `${SUPABASE_URL}/rest/v1/chat_history?select=question,reply,created_at,conversation_id&user_id=eq.${encodeURIComponent(targetUserId)}&order=created_at.desc&limit=100`,
+        {
+          headers: {
+            apikey: SERVICE_KEY,
+            Authorization: `Bearer ${SERVICE_KEY}`
+          }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const history = await response.json();
+
+      return res.status(200).json({
+        success: true,
+        history
+      });
+    }
     return res.status(400).json({
       error: "잘못된 요청입니다."
     });
