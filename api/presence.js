@@ -1,3 +1,4 @@
+
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -27,7 +28,6 @@ module.exports = async (req, res) => {
       return res.status(401).json({ error: "로그인이 필요합니다." });
     }
 
-    // 로그인 사용자 확인
     const authResponse = await fetch(
       `${SUPABASE_URL}/auth/v1/user`,
       {
@@ -45,7 +45,6 @@ module.exports = async (req, res) => {
     const user = await authResponse.json();
     const body = req.body || {};
     const action = body.action;
-
     const isAdmin = user.id === ADMIN_ID;
 
     // 접속 상태 기록
@@ -80,7 +79,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ success: true, isAdmin });
     }
 
-    // 관리자만 접속자 목록 조회 가능
+    // 관리자만 접속자 목록 조회
     if (action === "list") {
       if (!isAdmin) {
         return res.status(403).json({
@@ -111,6 +110,47 @@ module.exports = async (req, res) => {
       return res.status(200).json({
         success: true,
         users
+      });
+    }
+
+    // 관리자만 특정 사용자의 마지막 접속 시간 조회
+    if (action === "detail") {
+      if (!isAdmin) {
+        return res.status(403).json({
+          error: "관리자만 사용할 수 있습니다."
+        });
+      }
+
+      const targetUserId = body.userId;
+
+      if (
+        typeof targetUserId !== "string" ||
+        !/^[0-9a-f-]{36}$/i.test(targetUserId)
+      ) {
+        return res.status(400).json({
+          error: "사용자 ID가 올바르지 않습니다."
+        });
+      }
+
+      const response = await fetch(
+        `${SUPABASE_URL}/rest/v1/online_users?select=user_id,username,last_seen&user_id=eq.${encodeURIComponent(targetUserId)}`,
+        {
+          headers: {
+            apikey: SERVICE_KEY,
+            Authorization: `Bearer ${SERVICE_KEY}`
+          }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const users = await response.json();
+
+      return res.status(200).json({
+        success: true,
+        user: users[0] || null
       });
     }
 
