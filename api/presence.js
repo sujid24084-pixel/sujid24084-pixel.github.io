@@ -112,13 +112,12 @@ module.exports = async (req, res) => {
     }
 
     // ==============================
-    // 사용자 쪽지 조회
-    // 일반 사용자도 자기 쪽지만 조회 가능
+    // 읽지 않은 쪽지만 조회
     // ==============================
 
     if (action === "getMessages") {
       const messages = await supabaseRequest(
-        `/rest/v1/admin_messages?select=id,message,created_at,read_at&user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=50`
+        `/rest/v1/admin_messages?select=id,message,created_at,read_at&user_id=eq.${encodeURIComponent(user.id)}&read_at=is.null&order=created_at.asc&limit=50`
       );
 
       return res.status(200).json({
@@ -128,7 +127,7 @@ module.exports = async (req, res) => {
     }
 
     // ==============================
-    // 사용자 쪽지 읽음 처리
+    // 쪽지 읽음 처리
     // ==============================
 
     if (action === "markMessagesRead") {
@@ -177,7 +176,6 @@ module.exports = async (req, res) => {
 
     // ==============================
     // 관리자 쪽지 전송
-    // 온라인 / 오프라인 모두 가능
     // ==============================
 
     if (action === "sendMessage") {
@@ -202,7 +200,6 @@ module.exports = async (req, res) => {
         });
       }
 
-      // 실제 가입된 계정인지 확인
       const accountResponse = await fetch(
         `${SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(targetUserId)}`,
         {
@@ -219,7 +216,6 @@ module.exports = async (req, res) => {
         });
       }
 
-      // 온라인 여부와 관계없이 저장
       const inserted = await supabaseRequest(
         "/rest/v1/admin_messages",
         {
