@@ -136,6 +136,16 @@ textarea {
   max-width: 100%;
   max-height: 250px;
   margin-top: 12px;
+  border-radius: 12px;
+}
+
+#videoPreview {
+  display: none;
+  width: 100%;
+  max-height: 350px;
+  margin-top: 12px;
+  border-radius: 12px;
+  background: black;
 }
 
 #answer {
@@ -266,47 +276,40 @@ textarea {
 
     <div class="chat-container">
       <h2>안녕! 😆</h2>
-      <p>무엇이든 물어봐! 사진도 분석할 수 있어 📸</p>
+      <p>무엇이든 물어봐! 사진과 동영상도 선택할 수 있어 📸🎬</p>
 
       <textarea id="question"
         placeholder="😆오메에게 질문을 입력해 봐!"></textarea>
 
       <br><br>
 
-      <label class="upload" for="photo">📷 사진 선택</label>
-      <input id="photo" type="file" accept="image/*"
-        onchange="previewImage()">
+      <!-- 📁 사진 및 동영상 공통 선택 -->
+      <label class="upload" for="photo">
+        📁 파일 선택
+      </label>
+
+      <input
+        id="photo"
+        type="file"
+        accept="image/*,video/*"
+        onchange="previewMedia()"
+      >
 
       <br>
+
       <img id="preview" alt="사진 미리보기">
+
+      <video
+        id="videoPreview"
+        controls
+        playsinline
+      ></video>
+
+      <p id="videoName"></p>
+
       <br>
 
-<!-- 🎬 동영상 업로드 -->
-<div style="margin-top:20px;padding:15px;background:#e5fff6;border-radius:12px;">
-  <h3>🎬 오메 동영상</h3>
-
-  <label class="upload" for="videoFile">
-    📁 동영상 선택
-  </label>
-
-  <input
-    id="videoFile"
-    type="file"
-    accept="video/*"
-    onchange="previewVideo()"
-    style="display:none;"
-  >
-
-  <p id="videoName">선택된 동영상이 없어!</p>
-
-  <video
-    id="videoPreview"
-    controls
-    playsinline
-    style="display:none;width:100%;max-height:350px;border-radius:12px;background:black;"
-  ></video>
-</div>
-
+      <!-- 🎤 음성 입력 -->
       <button onclick="startVoiceInput()" id="voiceButton">
         🎤 음성으로 질문하기
       </button>
@@ -525,7 +528,6 @@ function startVoiceInput() {
 
   voiceRecognition.onresult = function(event) {
     const text = event.results[0][0].transcript;
-
     question.value += (question.value ? " " : "") + text;
   };
 
@@ -541,6 +543,50 @@ function startVoiceInput() {
   };
 
   voiceRecognition.start();
+}
+
+// 📁 사진 및 동영상 미리보기
+let currentMediaURL = null;
+
+function previewMedia() {
+  const fileInput = document.getElementById("photo");
+  const image = document.getElementById("preview");
+  const video = document.getElementById("videoPreview");
+  const videoName = document.getElementById("videoName");
+
+  const file = fileInput.files[0];
+
+  if (currentMediaURL) {
+    URL.revokeObjectURL(currentMediaURL);
+    currentMediaURL = null;
+  }
+
+  image.style.display = "none";
+  image.removeAttribute("src");
+
+  video.pause();
+  video.style.display = "none";
+  video.removeAttribute("src");
+  video.load();
+
+  videoName.textContent = "";
+
+  if (!file) return;
+
+  currentMediaURL = URL.createObjectURL(file);
+
+  if (file.type.startsWith("image/")) {
+    image.src = currentMediaURL;
+    image.style.display = "block";
+  } else if (file.type.startsWith("video/")) {
+    video.src = currentMediaURL;
+    video.style.display = "block";
+    videoName.textContent = "🎬 선택한 동영상: " + file.name;
+  } else {
+    URL.revokeObjectURL(currentMediaURL);
+    currentMediaURL = null;
+    alert("사진 또는 동영상 파일만 선택해 줘!");
+  }
 }
 </script>
 
