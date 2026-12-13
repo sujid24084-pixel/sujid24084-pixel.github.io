@@ -1767,8 +1767,7 @@ async function askAI() {
     return;
   }
 
-  if (await runVIPCommand(question, answer)) return;
-  if (runSecretGame(question, answer)) return;
+  
 
   let image = null;
 
@@ -1806,6 +1805,8 @@ async function askAI() {
   return;
 }
   }
+  if (await runVIPCommand(question, answer)) return;
+if (runSecretGame(question, answer)) return;
   if (!currentConversationId) {
     currentConversationId = createConversationId();
   }
