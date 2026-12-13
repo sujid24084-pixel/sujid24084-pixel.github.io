@@ -2339,3 +2339,30 @@ function startPresence() {
   sendPresence();
   presenceInterval = setInterval(sendPresence, 30000);
 }
+
+// ==============================
+// 🎬 동영상 미리보기
+// ==============================
+
+let currentVideoURL = null;
+
+function previewVideo() {
+  const fileInput = document.getElementById("videoFile");
+  const video = document.getElementById("videoPreview");
+  const name = document.getElementById("videoName");
+
+  const file = fileInput.files[0];
+
+  if (!file) return;
+
+  if (currentVideoURL) {
+    URL.revokeObjectURL(currentVideoURL);
+  }
+
+  currentVideoURL = URL.createObjectURL(file);
+
+  video.src = currentVideoURL;
+  video.style.display = "block";
+
+  name.textContent = "🎬 선택한 동영상: " + file.name;
+}
