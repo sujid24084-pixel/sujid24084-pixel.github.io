@@ -27,6 +27,12 @@ module.exports = async (req, res) => {
       });
     }
 
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(500).json({
+        error: "GEMINI_API_KEY 환경 변수가 설정되지 않았어."
+      });
+    }
+
     const contents = [];
 
     const previousHistory = Array.isArray(history)
@@ -37,14 +43,18 @@ module.exports = async (req, res) => {
       if (item.question) {
         contents.push({
           role: "user",
-          parts: [{ text: String(item.question) }]
+          parts: [
+            { text: String(item.question) }
+          ]
         });
       }
 
       if (item.reply) {
         contents.push({
           role: "model",
-          parts: [{ text: String(item.reply) }]
+          parts: [
+            { text: String(item.reply) }
+          ]
         });
       }
     }
@@ -52,10 +62,18 @@ module.exports = async (req, res) => {
     const parts = [];
 
     if (message) {
-      parts.push({ text: message });
+      parts.push({
+        text: String(message)
+      });
     }
 
     if (image) {
+      if (!image.mimeType || !image.data) {
+        return res.status(400).json({
+          error: "사진 데이터가 올바르지 않아."
+        });
+      }
+
       parts.push({
         inline_data: {
           mime_type: image.mimeType,
@@ -83,11 +101,25 @@ module.exports = async (req, res) => {
       }
     );
 
-    const data = await response.json();
+    const responseText = await response.text();
+
+    let data;
+
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      return res.status(500).json({
+        error:
+          "Gemini 서버가 JSON이 아닌 응답을 보냈어: " +
+          responseText.slice(0, 500)
+      });
+    }
 
     if (!response.ok) {
       return res.status(response.status).json({
-        error: data.error?.message || "Gemini API 오류"
+        error:
+          data.error?.message ||
+          "Gemini API 오류"
       });
     }
 
@@ -97,11 +129,15 @@ module.exports = async (req, res) => {
 
     if (!reply) {
       return res.status(500).json({
-        error: JSON.stringify(data)
+        error:
+          data.candidates?.[0]?.finishReason ||
+          "Gemini가 답변을 생성하지 못했어."
       });
     }
 
-    return res.status(200).json({ reply });
+    return res.status(200).json({
+      reply
+    });
 
   } catch (error) {
     return res.status(500).json({
