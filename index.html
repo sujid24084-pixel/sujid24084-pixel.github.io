@@ -215,6 +215,51 @@ textarea {
 
 <body>
 
+<!-- 📢 공지사항 팝업 -->
+<div id="notice-modal" style="
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:100000;
+  background:rgba(0,0,0,0.65);
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+">
+  <div style="
+    background:white;
+    color:#174d43;
+    width:100%;
+    max-width:420px;
+    padding:22px;
+    border-radius:18px;
+    max-height:85vh;
+    overflow-y:auto;
+  ">
+    <h2>📢 😆오메 공지사항</h2>
+    <h3 id="notice-title"></h3>
+    <p id="notice-content" style="white-space:pre-wrap;line-height:1.6;"></p>
+    <button onclick="closeNotice()">확인</button>
+  </div>
+</div>
+
+<!-- 👑 관리자 공지 작성 화면 -->
+<div id="notice-admin" style="
+  display:none;
+  background:white;
+  padding:15px;
+  margin:15px;
+  border-radius:15px;
+">
+  <h3>📢 공지 관리</h3>
+  <input id="notice-new-title" placeholder="공지 제목">
+  <textarea id="notice-new-content"
+    placeholder="공지 내용"
+    style="width:100%;height:100px;padding:10px;"></textarea>
+  <button onclick="publishNotice()">공지 등록</button>
+  <div id="notice-admin-list"></div>
+</div>
+
 <div class="app" id="app">
   <aside class="sidebar" id="sidebar">
 
@@ -589,6 +634,172 @@ function previewMedia() {
   }
 }
 </script>
+
+// ==============================
+// 📢 오메 공지사항 기능
+// ==============================
+
+let currentNoticeId = null;
+
+async function loadNotice() {
+  try {
+    const { data, error } = await window.omeDB
+      .from("announcements")
+      .select("*")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) return;
+
+    const notice = data[0];
+
+    currentNoticeId = notice.id;
+
+    document.getElementById("notice-title").textContent =
+      notice.title;
+
+    document.getElementById("notice-content").textContent =
+      notice.content;
+
+    document.getElementById("notice-modal").style.display =
+      "flex";
+
+  } catch (error) {
+    console.error("공지 불러오기 오류:", error);
+  }
+}
+
+function closeNotice() {
+  document.getElementById("notice-modal").style.display =
+    "none";
+}
+
+async function publishNotice() {
+  try {
+    const { data: userData, error: userError } =
+      await window.omeDB.auth.getUser();
+
+    if (userError || !userData.user) {
+      alert("로그인해 줘!");
+      return;
+    }
+
+    const email = userData.user.email;
+
+    if (!email || !email.endsWith("@users.example.com")) {
+      alert("관리자만 공지를 등록할 수 있어!");
+      return;
+    }
+
+    const title = document
+      .getElementById("notice-new-title").value.trim();
+
+    const content = document
+      .getElementById("notice-new-content").value.trim();
+
+    if (!title || !content) {
+      alert("공지 제목과 내용을 입력해 줘!");
+      return;
+    }
+
+    const { error } = await window.omeDB
+      .from("announcements")
+      .insert({
+        title,
+        content,
+        is_active: true
+      });
+
+    if (error) throw error;
+
+    alert("공지 등록 완료! 📢");
+
+    document.getElementById("notice-new-title").value = "";
+    document.getElementById("notice-new-content").value = "";
+
+    await loadNotice();
+    await loadNoticeAdmin();
+
+  } catch (error) {
+    alert("공지 등록 오류: " + error.message);
+  }
+}
+
+async function loadNoticeAdmin() {
+  const box = document.getElementById("notice-admin-list");
+
+  if (!box) return;
+
+  try {
+    const { data, error } = await window.omeDB
+      .from("announcements")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    box.innerHTML = "";
+
+    (data || []).forEach(notice => {
+      const item = document.createElement("div");
+      item.style.cssText =
+        "padding:12px;border:1px solid #b5eadb;border-radius:10px;margin-top:10px;";
+
+      const title = document.createElement("strong");
+      title.textContent = notice.title;
+
+      const content = document.createElement("p");
+      content.textContent = notice.content;
+
+      const remove = document.createElement("button");
+      remove.textContent = "🗑️ 삭제";
+
+      remove.onclick = async () => {
+        if (!confirm("이 공지를 삭제할까?")) return;
+
+        const { error } = await window.omeDB
+          .from("announcements")
+          .delete()
+          .eq("id", notice.id);
+
+        if (error) {
+          alert("삭제 오류: " + error.message);
+          return;
+        }
+
+        await loadNoticeAdmin();
+      };
+
+      item.append(title, content, remove);
+      box.appendChild(item);
+    });
+
+  } catch (error) {
+    box.textContent = "공지 목록 오류: " + error.message;
+  }
+}
+
+async function setupNotice() {
+  const { data } = await window.omeDB.auth.getUser();
+  const user = data?.user;
+
+  const adminEmail = await usernameToEmail("ome083");
+
+  if (user && user.email === adminEmail) {
+    document.getElementById("notice-admin").style.display = "block";
+    await loadNoticeAdmin();
+  }
+
+  await loadNotice();
+}
+
+window.addEventListener("load", () => {
+  setupNotice();
+});
+
 
 <script src="script.js"></script>
 </body>
