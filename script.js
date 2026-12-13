@@ -1769,42 +1769,57 @@ async function askAI() {
 
   
 
-  let image = null;
 
-  if (photo) {
-    if (photo.size > 4 * 1024 * 1024) {
-      answer.textContent = "사진은 4MB 이하로 올려 줘!";
-      return;
-    }
+let image = null;
 
-    if (!photo.type.startsWith("image/")) {
-      answer.textContent = "이미지 파일만 올릴 수 있어!";
-      return;
-    }
-
-    try {
-  const buffer = await photo.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-
-  let binary = "";
-
-  for (let i = 0; i < bytes.length; i += 32768) {
-    binary += String.fromCharCode(
-      ...bytes.subarray(i, i + 32768)
-    );
+if (photo) {
+  if (photo.size > 4 * 1024 * 1024) {
+    answer.textContent = "사진은 4MB 이하로 올려 줘!";
+    return;
   }
 
-  image = {
-    mimeType: photo.type || "image/jpeg",
-    data: btoa(binary)
-  };
+  if (!photo.type.startsWith("image/")) {
+    answer.textContent = "이미지 파일만 올릴 수 있어!";
+    return;
+  }
 
-} catch (error) {
-  console.error("사진 읽기 상세 오류:", error);
-  answer.textContent = "사진 오류: " + error.message;
-  return;
+  if (photo.size === 0) {
+    answer.textContent = "사진 파일을 읽을 수 없어. 다시 선택해 줘!";
+    return;
+  }
+
+  try {
+    image = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        const result = reader.result;
+        const base64 = result.split(",")[1];
+
+        if (!base64) {
+          reject(new Error("사진 데이터를 변환하지 못했어."));
+          return;
+        }
+
+        resolve({
+          mimeType: photo.type || "image/jpeg",
+          data: base64
+        });
+      };
+
+      reader.onerror = () => {
+        reject(new Error("사진 파일을 읽지 못했어. 사진을 다시 선택해 줘."));
+      };
+
+      reader.readAsDataURL(photo);
+    });
+  } catch (error) {
+    console.error("사진 읽기 오류:", error);
+    answer.textContent = "사진 오류: " + error.message;
+    return;
+  }
 }
-  }
+
   if (await runVIPCommand(question, answer)) return;
 if (runSecretGame(question, answer)) return;
   if (!currentConversationId) {
