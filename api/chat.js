@@ -18,12 +18,13 @@ module.exports = async (req, res) => {
     const {
       message,
       image,
+      video,
       history = []
     } = req.body || {};
 
-    if (!message && !image) {
+    if (!message && !image && !video) {
       return res.status(400).json({
-        error: "질문이나 사진을 보내 주세요."
+        error: "질문이나 사진 또는 동영상을 보내 주세요."
       });
     }
 
@@ -67,6 +68,7 @@ module.exports = async (req, res) => {
       });
     }
 
+    // 사진 처리
     if (image) {
       if (!image.mimeType || !image.data) {
         return res.status(400).json({
@@ -74,10 +76,44 @@ module.exports = async (req, res) => {
         });
       }
 
+      if (!image.mimeType.startsWith("image/")) {
+        return res.status(400).json({
+          error: "올바른 사진 파일이 아니야."
+        });
+      }
+
       parts.push({
         inline_data: {
           mime_type: image.mimeType,
           data: image.data
+        }
+      });
+    }
+
+    // 동영상 처리
+    if (video) {
+      if (!video.mimeType || !video.data) {
+        return res.status(400).json({
+          error: "동영상 데이터가 올바르지 않아."
+        });
+      }
+
+      if (!video.mimeType.startsWith("video/")) {
+        return res.status(400).json({
+          error: "올바른 동영상 파일이 아니야."
+        });
+      }
+
+      if (video.data.length > 4200000) {
+        return res.status(413).json({
+          error: "동영상이 너무 커. 3MB 이하의 짧은 영상으로 올려 줘."
+        });
+      }
+
+      parts.push({
+        inline_data: {
+          mime_type: video.mimeType,
+          data: video.data
         }
       });
     }
