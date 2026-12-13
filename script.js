@@ -1805,7 +1805,7 @@ async function askAI() {
   answer.textContent = "사진 오류: " + error.message;
   return;
 }
-
+  }
   if (!currentConversationId) {
     currentConversationId = createConversationId();
   }
