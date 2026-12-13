@@ -1784,24 +1784,27 @@ async function askAI() {
     }
 
     try {
-      image = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
+  const buffer = await photo.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
 
-        reader.onload = () => {
-          resolve({
-            mimeType: photo.type,
-            data: reader.result.split(",")[1]
-          });
-        };
+  let binary = "";
 
-        reader.onerror = () => reject(new Error("사진을 읽지 못했어."));
-        reader.readAsDataURL(photo);
-      });
-    } catch (error) {
-      answer.textContent = "사진 오류: " + error.message;
-      return;
-    }
+  for (let i = 0; i < bytes.length; i += 32768) {
+    binary += String.fromCharCode(
+      ...bytes.subarray(i, i + 32768)
+    );
   }
+
+  image = {
+    mimeType: photo.type || "image/jpeg",
+    data: btoa(binary)
+  };
+
+} catch (error) {
+  console.error("사진 읽기 상세 오류:", error);
+  answer.textContent = "사진 오류: " + error.message;
+  return;
+}
 
   if (!currentConversationId) {
     currentConversationId = createConversationId();
