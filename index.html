@@ -281,6 +281,32 @@ textarea {
       <img id="preview" alt="사진 미리보기">
       <br>
 
+<!-- 🎬 동영상 업로드 -->
+<div style="margin-top:20px;padding:15px;background:#e5fff6;border-radius:12px;">
+  <h3>🎬 오메 동영상</h3>
+
+  <label class="upload" for="videoFile">
+    📁 동영상 선택
+  </label>
+
+  <input
+    id="videoFile"
+    type="file"
+    accept="video/*"
+    onchange="previewVideo()"
+    style="display:none;"
+  >
+
+  <p id="videoName">선택된 동영상이 없어!</p>
+
+  <video
+    id="videoPreview"
+    controls
+    playsinline
+    style="display:none;width:100%;max-height:350px;border-radius:12px;background:black;"
+  ></video>
+</div>
+
       <button onclick="startVoiceInput()" id="voiceButton">
         🎤 음성으로 질문하기
       </button>
