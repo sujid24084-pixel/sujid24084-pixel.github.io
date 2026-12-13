@@ -1773,52 +1773,77 @@ async function askAI() {
 let image = null;
 
 if (photo) {
-  if (photo.size > 4 * 1024 * 1024) {
-    answer.textContent = "사진은 4MB 이하로 올려 줘!";
-    return;
-  }
-
   if (!photo.type.startsWith("image/")) {
     answer.textContent = "이미지 파일만 올릴 수 있어!";
     return;
   }
 
-  if (photo.size === 0) {
-    answer.textContent = "사진 파일을 읽을 수 없어. 다시 선택해 줘!";
+  if (photo.size > 20 * 1024 * 1024) {
+    answer.textContent = "사진은 20MB 이하로 올려 줘!";
     return;
   }
+
+  if (photo.size === 0) {
+    answer.textContent = "빈 사진 파일이야. 다시 선택해 줘!";
+    return;
+  }
+
+  let bitmap;
 
   try {
-    image = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
+    answer.textContent = "사진 처리 중... 📷";
 
-      reader.onload = () => {
-        const result = reader.result;
-        const base64 = result.split(",")[1];
+    bitmap = await createImageBitmap(photo);
 
-        if (!base64) {
-          reject(new Error("사진 데이터를 변환하지 못했어."));
-          return;
-        }
+    const maxSize = 1600;
+    const scale = Math.min(
+      1,
+      maxSize / Math.max(bitmap.width, bitmap.height)
+    );
 
-        resolve({
-          mimeType: photo.type || "image/jpeg",
-          data: base64
-        });
-      };
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
 
-      reader.onerror = () => {
-        reject(new Error("사진 파일을 읽지 못했어. 사진을 다시 선택해 줘."));
-      };
+    const ctx = canvas.getContext("2d");
 
-      reader.readAsDataURL(photo);
-    });
+    if (!ctx) {
+      throw new Error("사진 압축 기능을 사용할 수 없어.");
+    }
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    let dataURL = "";
+
+    for (const quality of [0.85, 0.7, 0.55, 0.4, 0.3]) {
+      dataURL = canvas.toDataURL("image/jpeg", quality);
+
+      if (dataURL.length <= 2 * 1024 * 1024 * 1.4) {
+        break;
+      }
+    }
+
+    if (!dataURL || dataURL.length > 2 * 1024 * 1024 * 1.4) {
+      throw new Error("사진 용량을 충분히 줄이지 못했어.");
+    }
+
+    image = {
+      mimeType: "image/jpeg",
+      data: dataURL.split(",")[1]
+    };
+
   } catch (error) {
-    console.error("사진 읽기 오류:", error);
+    console.error("사진 처리 오류:", error);
     answer.textContent = "사진 오류: " + error.message;
     return;
+
+  } finally {
+    if (bitmap) bitmap.close();
   }
 }
+
 
   if (await runVIPCommand(question, answer)) return;
 if (runSecretGame(question, answer)) return;
