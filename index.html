@@ -138,7 +138,6 @@ textarea {
   margin-top: 12px;
 }
 
-/* AI 답변 */
 #answer {
   margin-top: 15px;
   padding: 15px;
@@ -149,7 +148,6 @@ textarea {
   line-height: 1.6;
 }
 
-/* 채팅 기록 */
 #history {
   margin-top: 15px;
   display: flex;
@@ -160,7 +158,6 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-/* 질문과 답변 */
 .history-item {
   border: 1px solid #b5eadb;
   border-radius: 14px;
@@ -190,6 +187,14 @@ textarea {
   z-index: 9999;
 }
 
+#voiceButton {
+  background: #159c83;
+}
+
+#voiceButton.listening {
+  background: #e05278;
+}
+
 @media(max-width:650px) {
   .app { grid-template-columns: 1fr; }
   .main { padding: 10px; }
@@ -210,27 +215,28 @@ textarea {
     <button onclick="newConversation()">＋ 새 대화</button>
 
     <div id="conversation-list"></div>
-<div id="admin-panel" style="display:none;background:white;padding:12px;border-radius:12px;margin-top:10px;">
-  <h3>👑 관리자 접속 현황</h3>
-  <p id="online-count">접속자 확인 중...</p>
-  <div style="margin:12px 0;">
-  <input
-    id="user-search"
-    type="text"
-    placeholder="사용자 이름 또는 이메일 검색"
-    style="width:100%;padding:12px;border-radius:10px;box-sizing:border-box;"
-  >
 
-  <button onclick="searchUsers()"
-    style="width:100%;padding:12px;margin-top:6px;background:#7044b8;color:white;border:0;border-radius:10px;">
-    🔍 사용자 검색
-  </button>
+    <div id="admin-panel" style="display:none;background:white;padding:12px;border-radius:12px;margin-top:10px;">
+      <h3>👑 관리자 접속 현황</h3>
+      <p id="online-count">접속자 확인 중...</p>
 
-  <div id="user-search-results"></div>
-  </div>
-  <button onclick="loadOnlineUsers()">🔄 새로고침</button>
-  <div id="online-users"></div>
-</div>
+      <div style="margin:12px 0;">
+        <input id="user-search" type="text"
+          placeholder="사용자 이름 또는 이메일 검색"
+          style="width:100%;padding:12px;border-radius:10px;box-sizing:border-box;">
+
+        <button onclick="searchUsers()"
+          style="width:100%;padding:12px;margin-top:6px;background:#7044b8;color:white;border:0;border-radius:10px;">
+          🔍 사용자 검색
+        </button>
+
+        <div id="user-search-results"></div>
+      </div>
+
+      <button onclick="loadOnlineUsers()">🔄 새로고침</button>
+      <div id="online-users"></div>
+    </div>
+
     <button class="nav-button" onclick="goHistory()">
       📚 현재 대화 기록
     </button>
@@ -274,6 +280,10 @@ textarea {
       <br>
       <img id="preview" alt="사진 미리보기">
       <br>
+
+      <button onclick="startVoiceInput()" id="voiceButton">
+        🎤 음성으로 질문하기
+      </button>
 
       <button onclick="askAI()">💬 질문하기</button>
 
@@ -457,6 +467,54 @@ function revealSecretPassword() {
   window.OME_SECRET_PASSWORD = password;
   alert("🔐 비밀번호: " + password);
   moveSecretButton();
+}
+
+// 🎤 음성 입력 기능
+let voiceRecognition = null;
+
+function startVoiceInput() {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  const button = document.getElementById("voiceButton");
+  const question = document.getElementById("question");
+
+  if (!SpeechRecognition) {
+    alert("이 브라우저에서는 음성 입력을 지원하지 않아. Chrome에서 시도해 줘!");
+    return;
+  }
+
+  if (voiceRecognition) {
+    voiceRecognition.stop();
+    return;
+  }
+
+  voiceRecognition = new SpeechRecognition();
+  voiceRecognition.lang = "ko-KR";
+  voiceRecognition.continuous = false;
+  voiceRecognition.interimResults = false;
+
+  button.textContent = "🔴 듣는 중... 다시 누르면 종료";
+  button.classList.add("listening");
+
+  voiceRecognition.onresult = function(event) {
+    const text = event.results[0][0].transcript;
+
+    question.value += (question.value ? " " : "") + text;
+  };
+
+  voiceRecognition.onerror = function(event) {
+    console.error("음성 입력 오류:", event.error);
+    alert("음성 입력 오류: " + event.error);
+  };
+
+  voiceRecognition.onend = function() {
+    voiceRecognition = null;
+    button.textContent = "🎤 음성으로 질문하기";
+    button.classList.remove("listening");
+  };
+
+  voiceRecognition.start();
 }
 </script>
 
