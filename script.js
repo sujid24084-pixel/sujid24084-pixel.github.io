@@ -2047,7 +2047,7 @@ async function presenceRequest(action, extra = {}) {
 
   if (!token) throw new Error("로그인이 필요해.");
 
-  const response = await fetch("/api/presence", {
+  const response = await fetch("https://sujid24084-pixelgithubio.vercel.app/api/presence", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
