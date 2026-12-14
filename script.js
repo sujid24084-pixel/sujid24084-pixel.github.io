@@ -2056,7 +2056,15 @@ async function presenceRequest(action, extra = {}) {
     body: JSON.stringify({ action, ...extra })
   });
 
-  const result = await response.json();
+ const text = await response.text();
+console.log("접속 현황 서버 응답:", response.status, text);
+
+let result;
+try {
+  result = JSON.parse(text);
+} catch {
+  throw new Error("서버가 JSON이 아닌 응답을 보냈어: " + text.slice(0, 100));
+}
 
   if (!response.ok) {
     throw new Error(result.error || "요청 실패");
