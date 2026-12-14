@@ -1761,7 +1761,8 @@ async function askAI() {
 
   const question = questionInput.value.trim();
   const photo = photoInput?.files?.[0];
-
+const generateImage =
+  document.getElementById("generate-image")?.checked || false;
   if (!question && !photo) {
     answer.textContent = "질문이나 사진을 올려 주세요! 제발.....";
     return;
@@ -1873,13 +1874,14 @@ if (runSecretGame(question, answer)) return;
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          message: question,
-          image,
-          history: history.slice(-100).map(item => ({
-            question: item.question,
-            reply: item.reply
-          }))
-        }),
+  message: question,
+  image,
+  generateImage,
+  history: history.slice(-100).map(item => ({
+    question: item.question,
+    reply: item.reply
+  }))
+}),
         signal: controller.signal
       });
     } finally {
