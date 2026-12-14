@@ -1792,8 +1792,14 @@ if (photo) {
 
   try {
     answer.textContent = "사진 처리 중... 📷";
+const imageUrl = URL.createObjectURL(photo);
 
-    bitmap = await createImageBitmap(photo);
+bitmap = await new Promise((resolve, reject) => {
+  const img = new Image();
+  img.onload = () => resolve(img);
+  img.onerror = () => reject(new Error("사진을 열지 못했어."));
+  img.src = imageUrl;
+});
 
     const maxSize = 1600;
     const scale = Math.min(
@@ -1814,7 +1820,7 @@ if (photo) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-
+URL.revokeObjectURL(imageUrl);
     let dataURL = "";
 
     for (const quality of [0.85, 0.7, 0.55, 0.4, 0.3]) {
