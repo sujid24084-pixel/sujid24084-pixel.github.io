@@ -1901,14 +1901,37 @@ if (runSecretGame(question, answer)) return;
       return;
     }
 
-    const reply = data.reply;
+const reply = data.reply || "";
 
-    if (!reply) {
-      answer.textContent = "오류: 서버에서 답변을 받지 못했어.";
-      return;
-    }
+if (!reply && !data.image?.data) {
+  answer.textContent = "오류: 서버에서 답변을 받지 못했어.";
+  return;
+}
 
-    answer.textContent = reply;
+// 답변 영역 비우기
+answer.innerHTML = "";
+
+// 텍스트 표시
+if (reply) {
+  const textNode = document.createElement("p");
+  textNode.textContent = reply;
+  answer.appendChild(textNode);
+}
+
+// 생성된 이미지 표시
+if (data.image?.data) {
+  const img = document.createElement("img");
+
+  img.src =
+    `data:${data.image.mimeType || "image/png"};base64,${data.image.data}`;
+
+  img.alt = "AI가 생성한 이미지";
+
+  img.style.cssText =
+    "display:block;max-width:100%;height:auto;border-radius:12px;margin-top:12px;";
+
+  answer.appendChild(img);
+}
 
     questionInput.value = "";
     if (photoInput) photoInput.value = "";
