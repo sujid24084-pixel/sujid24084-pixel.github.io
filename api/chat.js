@@ -1,9 +1,9 @@
-
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
+  // OPTIONS 요청 처리
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
@@ -19,15 +19,30 @@ module.exports = async (req, res) => {
       message,
       image,
       video,
-      history = []
+      history = [],
+      generateImage = false
     } = req.body || {};
 
+    // 입력 확인
     if (!message && !image && !video) {
       return res.status(400).json({
         error: "질문이나 사진 또는 동영상을 보내 주세요."
       });
     }
 
+    if (generateImage && !message) {
+      return res.status(400).json({
+        error: "만들거나 편집할 이미지 설명을 입력해 줘."
+      });
+    }
+
+    if (generateImage && video) {
+      return res.status(400).json({
+        error: "이미지 만들기 기능에서는 동영상을 사용할 수 없어."
+      });
+    }
+
+    // API 키 확인
     if (!process.env.GEMINI_API_KEY) {
       return res.status(500).json({
         error: "GEMINI_API_KEY 환경 변수가 설정되지 않았어."
@@ -36,6 +51,7 @@ module.exports = async (req, res) => {
 
     const contents = [];
 
+    // 이전 대화 기록
     const previousHistory = Array.isArray(history)
       ? history.slice(-100)
       : [];
@@ -45,7 +61,9 @@ module.exports = async (req, res) => {
         contents.push({
           role: "user",
           parts: [
-            { text: String(item.question) }
+            {
+              text: String(item.question)
+            }
           ]
         });
       }
@@ -54,12 +72,15 @@ module.exports = async (req, res) => {
         contents.push({
           role: "model",
           parts: [
-            { text: String(item.reply) }
+            {
+              text: String(item.reply)
+            }
           ]
         });
       }
     }
 
+    // 현재 질문
     const parts = [];
 
     if (message) {
@@ -83,8 +104,8 @@ module.exports = async (req, res) => {
       }
 
       parts.push({
-        inline_data: {
-          mime_type: image.mimeType,
+        inlineData: {
+          mimeType: image.mimeType,
           data: image.data
         }
       });
@@ -111,8 +132,8 @@ module.exports = async (req, res) => {
       }
 
       parts.push({
-        inline_data: {
-          mime_type: video.mimeType,
+        inlineData: {
+          mimeType: video.mimeType,
           data: video.data
         }
       });
@@ -123,17 +144,32 @@ module.exports = async (req, res) => {
       parts
     });
 
+    // 이미지 생성 모드와 일반 채팅 모드 구분
+    const model = generateImage
+      ? "gemini-2.5-flash-image"
+      : "gemini-3.5-flash-lite";
+
+    const requestBody = generateImage
+      ? {
+          contents,
+          generationConfig: {
+            responseModalities: ["TEXT", "IMAGE"]
+          }
+        }
+      : {
+          contents
+        };
+
+    // Gemini API 요청
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": process.env.GEMINI_API_KEY
         },
-        body: JSON.stringify({
-          contents
-        })
+        body: JSON.stringify(requestBody)
       }
     );
 
@@ -151,6 +187,7 @@ module.exports = async (req, res) => {
       });
     }
 
+    // API 오류 확인
     if (!response.ok) {
       return res.status(response.status).json({
         error:
@@ -159,11 +196,48 @@ module.exports = async (req, res) => {
       });
     }
 
-    const reply = data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("");
+    // 응답 데이터 추출
+    const responseParts =
+      data.candidates?.[0]?.content?.parts || [];
 
-    if (!reply) {
+    // 텍스트 답변 추출
+    const reply = responseParts
+      .map(part => part.text || "")
+      .filter(Boolean)
+      .join("\n");
+
+    // 생성된 이미지 추출
+    const generatedImagePart = responseParts.find(part =>
+      part.inlineData?.data ||
+      part.inline_data?.data
+    );
+
+    let generatedImage = null;
+
+    if (generatedImagePart) {
+      generatedImage = {
+        mimeType:
+          generatedImagePart.inlineData?.mimeType ||
+          generatedImagePart.inline_data?.mime_type ||
+          "image/png",
+
+        data:
+          generatedImagePart.inlineData?.data ||
+          generatedImagePart.inline_data?.data
+      };
+    }
+
+    // 이미지 만들기를 요청했는데 이미지가 없는 경우
+    if (generateImage && !generatedImage) {
+      return res.status(500).json({
+        error:
+          data.candidates?.[0]?.finishReason ||
+          "이미지를 만들지 못했어. 다시 시도해 줘."
+      });
+    }
+
+    // 일반 채팅 답변이 없는 경우
+    if (!generateImage && !reply) {
       return res.status(500).json({
         error:
           data.candidates?.[0]?.finishReason ||
@@ -171,11 +245,20 @@ module.exports = async (req, res) => {
       });
     }
 
+    // 최종 응답
     return res.status(200).json({
-      reply
+      reply: reply || (
+        generatedImage
+          ? "이미지를 만들었어! 🎨"
+          : ""
+      ),
+
+      image: generatedImage
     });
 
   } catch (error) {
+    console.error("서버 오류:", error);
+
     return res.status(500).json({
       error: "서버 오류: " + error.message
     });
