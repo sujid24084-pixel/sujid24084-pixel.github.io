@@ -45,7 +45,80 @@ module.exports = async (req, res) => {
         error: "GEMINI_API_KEY 환경 변수가 설정되지 않았어."
       });
     }
+    // Cloudflare AI 이미지 생성 및 편집
+    if (generateImage) {
+      if (
+        !process.env.CLOUDFLARE_API_TOKEN ||
+        !process.env.CLOUDFLARE_ACCOUNT_ID
+      ) {
+        return res.status(500).json({
+          error: "Cloudflare 환경 변수가 설정되지 않았어."
+        });
+      }
 
+      const form = new FormData();
+
+      form.append("prompt", String(message));
+      form.append("width", "1024");
+      form.append("height", "1024");
+
+      // 사진이 있으면 편집 모드
+      if (image?.data) {
+        const imageBuffer = Buffer.from(image.data, "base64");
+
+        const imageBlob = new Blob(
+          [imageBuffer],
+          { type: image.mimeType || "image/jpeg" }
+        );
+
+        form.append(
+          "input_image_0",
+          imageBlob,
+          "input.jpg"
+        );
+      }
+
+      const cfResponse = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`,
+        {
+          method: "POST",
+          headers: {
+            Authorization:
+              `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`
+          },
+          body: form
+        }
+      );
+
+      const cfData = await cfResponse.json();
+
+      if (!cfResponse.ok || !cfData.success) {
+        return res.status(500).json({
+          error:
+            cfData.errors?.[0]?.message ||
+            "Cloudflare 이미지 생성 오류"
+        });
+      }
+
+      const imageData =
+        cfData.result?.image || cfData.result;
+
+      if (!imageData) {
+        return res.status(500).json({
+          error: " 이미지를 받지 못했어."
+        });
+      }
+
+      return res.status(200).json({
+        reply: image?.data
+          ? "사진 편집 완료! 🎨"
+          : "이미지 생성 완료! 🎨",
+        image: {
+          mimeType: "image/png",
+          data: imageData
+        }
+      });
+    }
     const contents = [];
 
     // 이전 대화 기록
