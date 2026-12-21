@@ -1847,7 +1847,7 @@ if (photo) {
     }
   }
 }
-}
+
 
 
   if (await runVIPCommand(question, answer)) return;
